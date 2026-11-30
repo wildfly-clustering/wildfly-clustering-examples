@@ -435,7 +435,7 @@ public class RequestIdentifierTester implements Tester {
 
 		@Override
 		public void add(URI uri, HttpCookie cookie) {
-			// JSESSIONIDVERSION cookie causes IllegalArgumentException on failover requests
+			// Workaround for java.lang.IllegalArgumentException: Odd number of hexadecimal digits when parsing JSESSIONIDVERSION cookie
 			if (cookie.getValue().contains(":")) {
 				LOGGER.log(System.Logger.Level.WARNING, "Forcing cookie {0} with value {1} to use version {2}", cookie.getName(), cookie.getValue(), 0);
 				cookie.setVersion(0);

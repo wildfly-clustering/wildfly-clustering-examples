@@ -4,7 +4,7 @@
  */
 package org.wildfly.clustering.session.container.servlet.examples;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
 import java.net.URL;
@@ -24,12 +24,16 @@ import jakarta.servlet.http.HttpFilter;
 
 import org.jboss.arquillian.container.test.api.RunAsClient;
 import org.jboss.arquillian.junit5.ArquillianExtension;
+import org.jboss.arquillian.test.api.ArquillianResource;
 import org.jboss.shrinkwrap.api.ShrinkWrap;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.testcontainers.containers.Network;
 import org.wildfly.clustering.arquillian.DeploymentContainer;
 import org.wildfly.clustering.container.ContainerLifecycle;
+import org.wildfly.clustering.container.DefaultContainer;
+import org.wildfly.clustering.function.Function;
 import org.wildfly.clustering.junit.AbstractArquillianITCase;
 
 /**
@@ -120,6 +124,9 @@ public class RequestIdentifierITCase extends AbstractArquillianITCase<Class<? ex
 		}
 	};
 
+	@ArquillianResource
+	private Network network;
+
 	private final Class<? extends HttpFilter> filterClass;
 	private final int clusterSize;
 
@@ -197,10 +204,10 @@ public class RequestIdentifierITCase extends AbstractArquillianITCase<Class<? ex
 	@RunAsClient
 	@Test
 	void test() {
-		try (ContainerLifecycle container = ContainerLifecycle.from(System.getProperties())) {
-			container.start();
+		try (ContainerLifecycle lifecycle = DefaultContainer.from(System.getProperties()).map(container -> container.withNetwork(this.network)).<ContainerLifecycle>map(Function.identity()).orElse(ContainerLifecycle.EMPTY)) {
+			lifecycle.start();
 			this.accept(this.filterClass);
-			container.stop();
+			lifecycle.stop();
 		}
 	}
 }

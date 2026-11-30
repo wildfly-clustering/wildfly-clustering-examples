@@ -22,6 +22,8 @@
 		<arquillian.xml>arquillian-${test.container}.xml</arquillian.xml>
 		<test.container.version>latest</test.container.version>
 		<test.filter.class>org.wildfly.clustering.session.container.servlet.examples.AtomicIntegerResetRequestIdentifierFilter</test.filter.class>
+		<test.enable-workarounds>false</test.enable-workarounds>
+		<test.set-on-mutate>false</test.set-on-mutate>
 		<test.args/>
 	</properties>
 
@@ -127,7 +129,7 @@
 			<dependency>
 				<groupId>org.wildfly.clustering</groupId>
 				<artifactId>wildfly-clustering-bom</artifactId>
-				<version>12.0.8.Final</version>
+				<version>13.0.0.Beta4</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -290,7 +292,8 @@
 				</property>
 			</activation>
 			<properties>
-				<test.filter.class>org.wildfly.clustering.session.container.servlet.examples.AtomicIntegerResetRequestIdentifierFilter</test.filter.class>
+				<test.filter.class>org.wildfly.clustering.session.container.servlet.examples.AtomicIntegerRequestIdentifierFilter</test.filter.class>
+				<test.set-on-mutate>true</test.set-on-mutate>
 			</properties>
 		</profile>
 		<profile>
@@ -334,6 +337,7 @@
 				<resources>
 					<resource>
 						<directory>src/main/resources/${test.container}</directory>
+						<filtering>true</filtering>
 						<includes>
 							<include>*</include>
 						</includes>
@@ -400,6 +404,7 @@
 			</activation>
 			<properties>
 				<test.container.image>payara/micro:latest</test.container.image>
+				<test.persistence-scope>session</test.persistence-scope>
 			</properties>
 			<dependencies>
 				<dependency>
@@ -444,6 +449,8 @@
 			</activation>
 			<properties>
 				<test.container.image>quay.io/wildfly/wildfly:latest</test.container.image>
+				<test.granularity>SESSION</test.granularity>
+				<test.marshaller>JBOSS</test.marshaller>
 			</properties>
 			<dependencies>
 				<dependency>
@@ -537,7 +544,7 @@
 				</property>
 			</activation>
 			<properties>
-				<test.args>-Doci:image=quay.io/infinispan/server:latest -Doci:network-mode=host -Denv:USER=admin -Denv:PASS=changeme</test.args>
+				<test.args>-Doci:image=quay.io/infinispan/server:latest -Doci:host=infinispan -Doci:expose=11222 -Doci:start-message-pattern=.*\QISPN080001\E.* -Denv:USER=admin -Denv:PASS=changeme</test.args>
 			</properties>
 			<dependencies>
 				<dependency>
@@ -555,7 +562,7 @@
 				</property>
 			</activation>
 			<properties>
-				<test.args>-Doci:image=redis:latest -Doci:network-mode=host</test.args>
+				<test.args>-Doci:image=redis:latest -Doci:host=redis -Doci:expose=6379</test.args>
 			</properties>
 			<dependencies>
 				<dependency>

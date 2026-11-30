@@ -21,7 +21,7 @@
 	<bean class="org.springframework.session.data.redis.config.annotation.web.http.RedisHttpSessionConfiguration"/>
 	<bean class="org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory">
 		<constructor-arg>
-			<value>localhost</value>
+			<value>redis</value>
 		</constructor-arg>
 		<constructor-arg>
 			<value>6379</value>

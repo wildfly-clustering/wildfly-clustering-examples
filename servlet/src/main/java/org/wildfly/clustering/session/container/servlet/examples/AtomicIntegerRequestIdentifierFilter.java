@@ -5,21 +5,48 @@
 
 package org.wildfly.clustering.session.container.servlet.examples;
 
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import jakarta.servlet.FilterConfig;
+import jakarta.servlet.http.HttpSession;
+
 /**
- * A servlet filter that provides a unique identifier to requests for a given session via a mutable AtomicInteger session attribute.
- * While this implementation is safe for use by concurrent requests for the same session, the implementation is not portable across <em>distributed</em> container implementations.
- * <br/>
- * §7.7.1 of the Jakarta Servlet specification states:
- * <blockquote>the Application Developer is ensured that there are no additional concurrency issues beyond those encountered in a non-distributed container.</blockquote>
- * However, many servlet containers require a redundant call to {@link jakarta.servlet.http.HttpSession#setAttribute(String, Object)} after a mutable attribute value is modified.
- * @see AtomicIntegerResetRequestIdentifierFilter
+ * A request identifier filter managed as a mutable AtomicInteger.
  * @author Paul Ferraro
  */
-public class AtomicIntegerRequestIdentifierFilter extends AbstractAtomicIntegerRequestIdentifierFilter {
+public class AtomicIntegerRequestIdentifierFilter extends AbstractRequestIdentifierFilter<AtomicInteger> {
 	private static final long serialVersionUID = 2933347474895361068L;
+	private static final String SET_ON_MUTATE = "set-on-mutate";
 
 	/** Default constructor */
 	public AtomicIntegerRequestIdentifierFilter() {
-		// Do nothing
+		super(AtomicInteger::new);
+	}
+
+	@Override
+	public void init(FilterConfig config) {
+		super.init(config);
+		Optional.ofNullable(config.getInitParameter(SET_ON_MUTATE)).filter(Boolean::parseBoolean).ifPresent(ignore -> config.getServletContext().setAttribute(SET_ON_MUTATE, Boolean.TRUE));
+	}
+
+	@Override
+	Integer next(AtomicInteger previousRequestId) {
+		return previousRequestId.incrementAndGet();
+	}
+
+	@Override
+	Integer current(AtomicInteger requestId) {
+		return requestId.get();
+	}
+
+	@Override
+	public Integer getCurrentRequestId(HttpSession session) {
+		AtomicInteger requestId = this.readRequestId(session);
+		Integer currentRequestId = this.next(requestId);
+		if (session.getServletContext().getAttribute(SET_ON_MUTATE) == Boolean.TRUE) {
+			this.writeRequestId(session, requestId);
+		}
+		return currentRequestId;
 	}
 }
