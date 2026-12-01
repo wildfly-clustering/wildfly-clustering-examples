@@ -136,7 +136,7 @@ public class RequestIdentifierTester implements Tester {
 		this.clients = new ArrayList<>(clients);
 		int threads = configuration.getThreads();
 		for (int i = 0; i < clients; ++i) {
-			ExecutorService clientExecutor = (threads > 0) ? Executors.newFixedThreadPool(threads) : null;
+			ExecutorService clientExecutor = (threads > 1) ? Executors.newFixedThreadPool(threads) : null;
 			if (clientExecutor != null) {
 				this.closeTasks.add(clientExecutor::shutdown);
 			}
@@ -245,6 +245,8 @@ public class RequestIdentifierTester implements Tester {
 							});
 							delay.run();
 						}
+					} else {
+						clientRecord.getDuration().complete(Duration.between(start, Instant.now()));
 					}
 				} catch (IOException e) {
 					clientRecord.getDuration().completeExceptionally(e);
