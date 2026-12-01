@@ -32,7 +32,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 	/** The identifier for requests with no or newly associated sessions. */
 	static final Integer INITIAL_REQUEST_IDENTIFIER = 0;
 	static final String ENABLE_WORKAROUNDS = "enable-workarounds";
-	static final String SPRING = "enable-workarounds";
+	static final String SPRING = "spring";
 
 	@Serial
 	private static final long serialVersionUID = -4671914387598405965L;
@@ -45,7 +45,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 		this.mapper = mapper;
 	}
 
-	static boolean enableWorkarounds(ServletContext context) {
+	static boolean areWorkaroundsEnabled(ServletContext context) {
 		return context.getAttribute(ENABLE_WORKAROUNDS) == Boolean.TRUE;
 	}
 
@@ -74,13 +74,13 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 		HttpSession session = event.getSession();
 		if (!session.isNew()) {
 			this.logger.log(System.Logger.Level.WARNING, "Servlet specification violation: HttpSessionListener.sessionCreated({0}) event was triggered for an existing session with attributes: {1}", session.getId(), Collections.list(session.getAttributeNames()).stream().collect(Collectors.toMap(Function.identity(), session::getAttribute)));
-			if (enableWorkarounds(session.getServletContext())) return;
+			if (areWorkaroundsEnabled(session.getServletContext())) return;
 		}
 		session.setAttribute(REQUEST_ID_KEY, this.mapper.apply(INITIAL_REQUEST_ID));
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = Optional.ofNullable(session).map(!request.getMethod().equals("HEAD") ? this::getCurrentRequestId : this::getPreviousRequestId).orElse(INITIAL_REQUEST_IDENTIFIER);
 		request.setAttribute(REQUEST_ID_KEY, requestId);
@@ -88,7 +88,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 			chain.doFilter(request, response);
 		} finally {
 			// Spring Session workaround
-			if (isSpring(request.getServletContext()) && enableWorkarounds(request.getServletContext())) {
+			if (isSpring(request.getServletContext()) && areWorkaroundsEnabled(request.getServletContext())) {
 				session = request.getSession(false);
 				// Spring Session defers to the SessionRepository to trigger session creation events - and most neglect to do this!
 				if ((session != null) && session.isNew() && (session.getAttribute(REQUEST_ID_KEY) == null)) {

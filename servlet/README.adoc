@@ -28,7 +28,7 @@ For example, after a client performs 100 requests, each server should report 100
 The integration test of the example application was designed to validate the ability of a distributed servlet container to guarantee consistency of application user state when modified frequently in the absence of server failures.
 The following system properties may be used to customise the test configuration:
 
-test.container=glassfish|openliberty|payara|tomcat|wildfly::
+test.container=openliberty|payara|tomcat|wildfly::
 Required: Test execution will be skipped unless this was specified.
 +
 Specifies the name of the distributed servlet container implementation.
@@ -42,6 +42,7 @@ Runs against a specific version of `test.container`.
 
 test.spring=hazelcast|infinispan/embedded|infinispan/remote|redis::
 When specified, the web application will be instrumented to use Spring Session with the specified session repository implementation, overriding the configured container's default session management.
+N.B. Most spring session repositories require `test.enable-workarounds=true` to workaround missing session creation events.
 
 test.filter=no-mutex|session-mutex|session-id-mutex|lazy-session-attribute-mutex|session-attribute-mutex|atomic::
 Default: atomic-reset
@@ -78,7 +79,7 @@ atomic:::
 Request identifiers are stored in the HttpSession using a mutable AtomicInteger.
 While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.set-on-mutate=true` when `test.servers` is greater than 1.
 +
-atomic-set:::
+atomic-reset:::
 +
 Equivalent to `test.filter=atomic` and `test.set-on-mutate=true`.
 
@@ -115,7 +116,7 @@ This specifies the number of invocation threads per client, effectively limiting
 `test.threads=1` implies sequential request invocation per session.
 
 test.interval=#::
-Default: PT0s
+Default: PT0S
 +
 Specifies the interval between request invocations per client thread, specified as a duration in IS0-8601 format.
 +

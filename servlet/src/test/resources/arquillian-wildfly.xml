@@ -63,7 +63,7 @@
 				<property name="portOffset">4</property>
 				<property name="managementAddress">localhost</property>
 				<property name="managementPort">9994</property>
-				<property name="port">8083</property>
+				<property name="port">8084</property>
 			</configuration>
 		</container>
 		<container qualifier="server-6" mode="manual">
@@ -73,7 +73,7 @@
 				<property name="portOffset">5</property>
 				<property name="managementAddress">localhost</property>
 				<property name="managementPort">9995</property>
-				<property name="port">8083</property>
+				<property name="port">8085</property>
 			</configuration>
 		</container>
 		<container qualifier="server-7" mode="manual">
@@ -83,7 +83,7 @@
 				<property name="portOffset">6</property>
 				<property name="managementAddress">localhost</property>
 				<property name="managementPort">9996</property>
-				<property name="port">8083</property>
+				<property name="port">8086</property>
 			</configuration>
 		</container>
 		<container qualifier="server-8" mode="manual">
@@ -93,7 +93,7 @@
 				<property name="portOffset">7</property>
 				<property name="managementAddress">localhost</property>
 				<property name="managementPort">9997</property>
-				<property name="port">8083</property>
+				<property name="port">8087</property>
 			</configuration>
 		</container>
 	</group>
