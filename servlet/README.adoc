@@ -143,16 +143,16 @@ e.g.
 
 === Examples
 
-The following command will deploy the example application using the `non-atomic` filter implementation to a single WildFly server, and validate the application state of a single client after 100 sequential requests:
+The following command will deploy the example application using the `no-mutex` filter implementation to a single WildFly server, and validate the application state of a single client after 100 sequential requests:
 
 ```shell
-mvn verify -Dtest.container=wildfly -Dtest.filter=non-atomic
+mvn verify -Dtest.container=wildfly -Dtest.filter=no-mutex
 ```
 
 The following command will deploy the example application using the `atomic` filter implementation to a cluster of 3 WildFly servers, and validate the application state of 10 clients after 10000 requests via 4 threads each, using a failover-ratio of 100%, i.e. with random routing:
 
 ```shell
-mvn verify -Dtest.container=wildfly -Dtest.filter=non-atomic -Dtest.servers=3 -Dtest.clients=10 -Dtest.requests=10000 -Dtest.threads=4 -Dtest.failover-ratio=1.0
+mvn verify -Dtest.container=wildfly -Dtest.filter=atomic -Dtest.servers=3 -Dtest.clients=10 -Dtest.requests=10000 -Dtest.threads=4 -Dtest.failover-ratio=1.0
 ```
 
 The following command will deploy the example application using the `session-attribute-mutex` filter implementation, instrumented with Spring Session with a Redis session repository, to 2 Tomcat servers, and validate the application state of 10 clients after 5000 requests via 2 threads each, using a failover-ratio of 10%:
