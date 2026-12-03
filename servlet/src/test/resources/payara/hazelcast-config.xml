@@ -3,10 +3,4 @@
 
 	<cluster-name>sessions</cluster-name>
 
-	<network>
-		<join>
-			<multicast enabled="true"/>
-		</join>
-	</network>
 </hazelcast>
-

@@ -20,12 +20,7 @@
 	<hz:hazelcast id="instance">
 		<hz:config>
 			<hz:cluster-name>sessions</hz:cluster-name>
-			<hz:jet enabled="true"/>
-			<hz:network port="5701" port-auto-increment="true">
-				<hz:join>
-					<hz:multicast enabled="true"/>
-				</hz:join>
-			</hz:network>
+			<hz:network port="5701" port-auto-increment="true"/>
 			<hz:serialization>
 				<hz:compact-serialization>
 					<hz:serializers>
