@@ -240,7 +240,7 @@ public class RequestIdentifierTester implements Tester {
 									clientRecord.getDuration().complete(Duration.between(start, Instant.now()));
 								}
 								if (exception != null) {
-									exception.printStackTrace();
+									exception.printStackTrace(System.err);
 								}
 							});
 							delay.run();
@@ -412,17 +412,8 @@ public class RequestIdentifierTester implements Tester {
 	}
 
 	static class DefaultCookieManager extends CookieManager {
-		private static final System.Logger LOGGER = System.getLogger(DefaultCookieStore.class.getCanonicalName());
-
 		DefaultCookieManager() {
 			super(new DefaultCookieStore(new CookieManager(null, null).getCookieStore()), CookiePolicy.ACCEPT_ALL);
-		}
-
-		@Override
-		public Map<String, List<String>> get(URI uri, Map<String, List<String>> requestHeaders) throws IOException {
-			Map<String, List<String>> result = super.get(uri, requestHeaders);
-			LOGGER.log(System.Logger.Level.INFO, "DefaultCookieManager.get({0}, {1}) = {2}", uri, requestHeaders, result);
-			return result;
 		}
 	}
 

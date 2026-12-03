@@ -4,9 +4,7 @@
 	<cluster-name>sessions</cluster-name>
 
 	<network>
-		<join>
-			<multicast enabled="true"/>
-		</join>
+		<port auto-increment="false">${HAZELCAST_PORT}</port>
 	</network>
 </hazelcast>
 
