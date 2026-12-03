@@ -7,7 +7,8 @@
 	<extension qualifier="OCI">
 		<property name="oci:image">${test.container.image}</property>
 		<property name="oci:expose">httpPort httpsPort</property>
-		<property name="oci:start-message-pattern">.*\QCWPKI0063W\E.*</property>
+		<property name="oci:start-message-pattern">.*\QCWWKX0103I\E.*</property>
+		<property name="env:WLP_LOGGING_CONSOLE_LOGLEVEL">INFO</property>
 		<property name="env:KEYSTORE_REQUIRED">true</property>
 		<property name="ref:HTTP_PORT">httpPort</property>
 		<property name="ref:HTTPS_PORT">httpsPort</property>
