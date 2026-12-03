@@ -11,6 +11,7 @@
 		<property name="env:KEYSTORE_REQUIRED">true</property>
 		<property name="ref:HTTP_PORT">httpPort</property>
 		<property name="ref:HTTPS_PORT">httpsPort</property>
+		<property name="ref:HAZELCAST_PORT">hazelcastPort</property>
 		<property name="env:JVM_ARGS">--add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED --add-exports jdk.management/com.ibm.lang.management.internal=ALL-UNNAMED</property>
 		<property name="file:${project.basedir}/src/test/resources/${test.container}">/opt/ol/wlp/usr/servers/defaultServer</property>
 		<property name="file:${project.basedir}/target/lib">/opt/ol/wlp/usr/shared/resources</property>
@@ -23,6 +24,7 @@
 				<property name="httpsPort">8443</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5701</property>
 			</configuration>
 		</container>
 		<container qualifier="server-2" mode="manual">
@@ -32,6 +34,7 @@
 				<property name="httpsPort">8444</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5702</property>
 			</configuration>
 		</container>
 		<container qualifier="server-3" mode="manual">
@@ -41,6 +44,7 @@
 				<property name="httpsPort">8445</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5703</property>
 			</configuration>
 		</container>
 		<container qualifier="server-4" mode="manual">
@@ -50,6 +54,7 @@
 				<property name="httpsPort">8446</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5704</property>
 			</configuration>
 		</container>
 		<container qualifier="server-5" mode="manual">
@@ -59,6 +64,7 @@
 				<property name="httpsPort">8447</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5705</property>
 			</configuration>
 		</container>
 		<container qualifier="server-6" mode="manual">
@@ -68,6 +74,7 @@
 				<property name="httpsPort">8448</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5706</property>
 			</configuration>
 		</container>
 		<container qualifier="server-7" mode="manual">
@@ -77,6 +84,7 @@
 				<property name="httpsPort">8449</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5707</property>
 			</configuration>
 		</container>
 		<container qualifier="server-8" mode="manual">
@@ -86,6 +94,7 @@
 				<property name="httpsPort">8450</property>
 				<property name="username">admin</property>
 				<property name="password">admin</property>
+				<property name="hazelcastPort">5708</property>
 			</configuration>
 		</container>
 	</group>
