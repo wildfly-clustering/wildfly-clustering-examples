@@ -7,7 +7,7 @@
 				<property name="relaxCacheVersionSemantics" value="true"/>
 			</manager-properties>
 			<store-properties>
-				<property name="persistenceScope" value="${test.persistence-scope}"/>
+				<property name="persistenceScope" value="${test.container.payara.persistence-scope}"/>
 			</store-properties>
 		</session-manager>
 	</session-config>

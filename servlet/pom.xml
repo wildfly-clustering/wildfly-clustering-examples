@@ -284,19 +284,6 @@
 			</properties>
 		</profile>
 		<profile>
-			<id>atomic-reset</id>
-			<activation>
-				<property>
-					<name>test.filter</name>
-					<value>atomic-reset</value>
-				</property>
-			</activation>
-			<properties>
-				<test.filter.class>org.wildfly.clustering.session.container.servlet.examples.AtomicIntegerRequestIdentifierFilter</test.filter.class>
-				<test.set-on-mutate>true</test.set-on-mutate>
-			</properties>
-		</profile>
-		<profile>
 			<id>default</id>
 			<activation>
 				<property>
@@ -395,6 +382,30 @@
 			</dependencies>
 		</profile>
 		<profile>
+			<id>openliberty-default</id>
+			<activation>
+				<property>
+					<name>test.container.compliance</name>
+					<value>!true</value>
+				</property>
+			</activation>
+			<properties>
+				<test.container.openliberty.write-contents>ONLY_SET_ATTRIBUTES</test.container.openliberty.write-contents>
+			</properties>
+		</profile>
+		<profile>
+			<id>openliberty-compliance</id>
+			<activation>
+				<property>
+					<name>test.container.compliance</name>
+					<value>true</value>
+				</property>
+			</activation>
+			<properties>
+				<test.container.openliberty.write-contents>GET_AND_SET_ATTRIBUTES</test.container.openliberty.write-contents>
+			</properties>
+		</profile>
+		<profile>
 			<id>payara</id>
 			<activation>
 				<property>
@@ -404,7 +415,7 @@
 			</activation>
 			<properties>
 				<test.container.image>payara/micro:latest</test.container.image>
-				<test.persistence-scope>session</test.persistence-scope>
+				<test.container.payara.persistence-scope>session</test.container.payara.persistence-scope>
 			</properties>
 			<dependencies>
 				<dependency>

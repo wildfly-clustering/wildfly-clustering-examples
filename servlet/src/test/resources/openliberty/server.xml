@@ -11,7 +11,7 @@
 	<!-- To access this server from a remote client add a host attribute to the following element, e.g. host="*" -->
 	<httpEndpoint id="defaultHttpEndpoint" host="*" httpPort="${HTTP_PORT}" httpsPort="${HTTPS_PORT}"/>
 
-	<httpSessionCache cacheManagerRef="sessionCacheManager"/>
+	<httpSessionCache cacheManagerRef="sessionCacheManager" writeContents="${HTTP_SESSION_WRITE_CONTENTS}"/>
 
 	<cacheManager id="sessionCacheManager">
 		<cachingProvider jCacheLibraryRef="JCacheLib">

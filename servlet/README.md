@@ -32,10 +32,10 @@ The following system properties may be used to customise the test configuration:
 | --- | --- | --- | --- |
 | `test.container` | openliberty<br/>payara<br/>tomcat<br/>wildfly | *Required* | Specifies the name of the distributed servlet container implementation. Please feel free to propose additional container options or to suggest configuration improvements for existing containers via pull request.
 | `test.container.version` | &nbsp; | latest | Specifies a specific version of the `test.container`.
+| `test.container.compliance` | false<br/>true | false | When true, the default configuration of the container will be modified, if necessary, to enforce stricter servlet specification compliance, e.g. to support mutable session attributes.
 | `test.spring` | hazelcast<br/>infinispan/embedded<br/>infinispan/remote<br/>redis | &nbsp; | When specified, the web application will be instrumented to use Spring Session with the specified session repository implementation, overriding the configured container's default session management. N.B. Most spring session repositories require `test.enable-workarounds=true` to workaround missing session creation events.
-| `test.filter` | [no-mutex](#no-mutex)<br/>[session-mutex](#session-mutex)<br/>[session-id-mutex](#session-id-mutex)<br/>[lazy-session-attribute-mutex](#lazy-session-attribute-mutex)<br/>[session-attribute-mutex](#session-attribute-mutex)<br/>[atomic](#atomic)<br/>[atomic-reset](#atomic-reset) | atomic | Specifies the filter implementation to use in the deployed test application. See descriptions below for details.
-| `test.enable-workarounds` | false<br/>true | false | Enables the use of container-specific workarounds to workaround quirks and/or specification violations.
-| `test.set-on-mutate` | false<br/>true | false | When true, modified mutable session attribute will be "reset", as required by specific containers which otherwise cannot detect the mutated attribute. For use with `test.filter=atomic`.
+| `test.filter` | [no-mutex](#no-mutex)<br/>[session-mutex](#session-mutex)<br/>[session-id-mutex](#session-id-mutex)<br/>[lazy-session-attribute-mutex](#lazy-session-attribute-mutex)<br/>[session-attribute-mutex](#session-attribute-mutex)<br/>[atomic](#atomic) | atomic | Specifies the filter implementation to use in the deployed test application. See descriptions below for details.
+| `test.enable-workarounds` | false<br/>true | false | Enables the use of workarounds in filter implementation itself that cannot be otherwise remedied via `test.container.compliance=true`.
 | `test.servers` | 1 - 8 | 1 | Specifies the number of servers, i.e. cluster size, to which the example application will be deployed.
 | `test.clients` | &gt; 0 | 1 | Specifies the number of clients, i.e. distinct sessions.
 | `test.requests` | &gt; 0 | 100 | Specifies the number of requests initiated per client.
@@ -45,34 +45,30 @@ The following system properties may be used to customise the test configuration:
 
 ### Filter implementations
 
-<dl>
-<dt><a name="no-mutex"/>no-mutex</dt>
-<dd>Request identifiers are stored in the HttpSession using an immutable Integer, with no regard for concurrency/atomicity.</dd>
-<dd>Expect dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.</dd>
-<dt><a name="session-mutex"/>session-mutex</dt>
-<dd>Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the HttpSession to ensure thread-safety.</dd>
-<dd>This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.</dd>
-<dd>It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.</dd>
-<dt><a name="session-id-mutex"/>session-id-mutex</dt>
-<dd>Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the session identifier to ensure thread-safety.</dd>
-<dd>This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.</dd>
-<dd>It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.</dd>
-<dt><a name="lazy-session-attribute-mutex"/>lazy-session-attribute-mutex</dt>
-<dd>Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate lazily created session attribute to ensure thread-safety.</dd>
-<dd>Because mutex creation itself is not thread-safe, so expect a low probability of dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.</dd>
-<dt><a name="session-attribute-mutex"/>session-attribute-mutex</dt>
-<dd>Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate session attribute to ensure thread-safety.</dd>
-<dd>This implementation should be portable to any distributed container.</dd>
-<dt><a name="atomic"/>atomic</dt>
-<dd>Request identifiers are stored in the HttpSession using a mutable AtomicInteger.</dd>
-<dd>While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.set-on-mutate=true` when `test.servers` is greater than 1.</dd>
-<dt><a name="atomic-reset"/>atomic-reset</dt>
-<dd>Alias for `test.filter=atomic` and `test.set-on-mutate=true`</dd>
-</dl>
+* <a name="no-mutex"/>`no-mutex`
+ * Request identifiers are stored in the HttpSession using an immutable Integer, with no regard for concurrency/atomicity.
+ * Expect dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.
+* <a name="session-mutex"/>`session-mutex`
+ * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the HttpSession to ensure thread-safety.
+ * This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.
+ * It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.
+* <a name="session-id-mutex"/>`session-id-mutex`
+ * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the session identifier to ensure thread-safety.
+ * This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.
+ * It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.
+* <a name="lazy-session-attribute-mutex"/>`lazy-session-attribute-mutex`
+ * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate lazily created session attribute to ensure thread-safety.
+ * Because mutex creation itself is not thread-safe, so expect a low probability of dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.
+* <a name="session-attribute-mutex"/>`session-attribute-mutex`
+ * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate session attribute to ensure thread-safety.
+ * This implementation should be portable to any distributed container.
+* <a name="atomic"/>`atomic`
+ * Request identifiers are stored in the HttpSession using a mutable AtomicInteger.
+ * While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.set-on-mutate=true` when `test.servers` &gt; 1.
 
 ### Examples
 
-The following command will deploy the example application using the `no-mutex` filter implementation to a single OpenLiberty server, and validate the application state of a single client after 100 sequential requests:
+The following command will deploy the example distrbutable application using the `no-mutex` filter implementation to a single OpenLiberty server, and validate the application state of a single client after 100 sequential requests:
 
 ```shell
 mvn verify -Dtest.container=openliberty -Dtest.filter=no-mutex
