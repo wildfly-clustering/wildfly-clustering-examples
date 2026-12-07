@@ -13,6 +13,7 @@
 		<property name="ref:HTTP_PORT">httpPort</property>
 		<property name="ref:HTTPS_PORT">httpsPort</property>
 		<property name="ref:HAZELCAST_PORT">hazelcastPort</property>
+		<property name="env:HTTP_SESSION_WRITE_CONTENTS">${test.container.openliberty.write-contents}</property>
 		<property name="env:JVM_ARGS">--add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED --add-exports jdk.management/com.ibm.lang.management.internal=ALL-UNNAMED</property>
 		<property name="file:${project.basedir}/src/test/resources/${test.container}">/opt/ol/wlp/usr/servers/defaultServer</property>
 		<property name="file:${project.basedir}/target/lib">/opt/ol/wlp/usr/shared/resources</property>

@@ -15,10 +15,6 @@
 			<param-name>enable-workarounds</param-name>
 			<param-value>${test.enable-workarounds}</param-value>
 		</init-param>
-		<init-param>
-			<param-name>set-on-mutate</param-name>
-			<param-value>${test.set-on-mutate}</param-value>
-		</init-param>
 	</filter>
 	<filter-mapping>
 		<filter-name>requestIdentification</filter-name>

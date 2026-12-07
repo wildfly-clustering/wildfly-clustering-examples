@@ -22,6 +22,7 @@ jobs:
           - container: wildfly
           - container: tomcat
           - container: openliberty
+            compliance: true
           - container: payara
             workarounds: true
           - container: tomcat
@@ -40,11 +41,13 @@ jobs:
         run: >
           ./mvnw verify --projects servlet --also-make
           -Dtest.container=${{ matrix.container }}
-          -Dtest.spring=${{ matrix.spring }}
+          -Dtest.container.compliance=${{ matrix.compliance || false }}
+          ${{ case(matrix.spring != null, '-Dtest.spring=', '')}}${{ matrix.spring }}
           -Dtest.enable-workarounds=${{ matrix.workarounds || false }}
-          -Dtest.filter=atomic-reset
+          -Dtest.filter=atomic
           -Dtest.servers=2
           -Dtest.clients=2
+          -Dtest.verbose=true
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7

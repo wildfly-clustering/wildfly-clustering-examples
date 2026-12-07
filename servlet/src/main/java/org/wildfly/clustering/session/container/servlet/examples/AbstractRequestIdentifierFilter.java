@@ -8,6 +8,7 @@ package org.wildfly.clustering.session.container.servlet.examples;
 import java.io.IOException;
 import java.io.Serial;
 import java.util.Collections;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -30,7 +31,7 @@ import jakarta.servlet.http.HttpSessionListener;
  */
 public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter implements RequestIdentifierProvider, HttpSessionListener {
 	/** The identifier for requests with no or newly associated sessions. */
-	static final Integer INITIAL_REQUEST_IDENTIFIER = 0;
+	static final Integer INITIAL_REQUEST_ID = 0;
 	static final String ENABLE_WORKAROUNDS = "enable-workarounds";
 	static final String SPRING = "spring";
 
@@ -82,7 +83,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 	@Override
 	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
-		Integer requestId = Optional.ofNullable(session).map(!request.getMethod().equals("HEAD") ? this::getCurrentRequestId : this::getPreviousRequestId).orElse(INITIAL_REQUEST_IDENTIFIER);
+		Integer requestId = Optional.ofNullable(session).map(!request.getMethod().equals("HEAD") ? this::getCurrentRequestId : this::getPreviousRequestId).orElse(INITIAL_REQUEST_ID);
 		request.setAttribute(REQUEST_ID_KEY, requestId);
 		try {
 			chain.doFilter(request, response);
@@ -108,7 +109,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 	T readRequestId(HttpSession session) {
 		T value = (T) session.getAttribute(REQUEST_ID_KEY);
 		this.logger.log(System.Logger.Level.INFO, "HttpSession.getAttribute({0}) = {1}", REQUEST_ID_KEY, value);
-		return value;
+		return Objects.requireNonNull(value, REQUEST_ID_KEY);
 	}
 
 	/**

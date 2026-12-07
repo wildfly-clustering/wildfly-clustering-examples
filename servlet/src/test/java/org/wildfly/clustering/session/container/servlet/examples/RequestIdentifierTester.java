@@ -303,7 +303,7 @@ public class RequestIdentifierTester implements Tester {
 			}
 		}
 
-		long expectedLastId = AbstractRequestIdentifierFilter.INITIAL_REQUEST_IDENTIFIER + this.requests - 1;
+		long expectedLastId = AbstractRequestIdentifierFilter.INITIAL_REQUEST_ID + this.requests - 1;
 		List<List<Long>> lostWrites = new ArrayList<>(uris.size());
 		for (List<CompletableFuture<Long>> clientFutureIds : futureIds) {
 			List<Long> clientLostWrites = new ArrayList<>(clientFutureIds.size());
@@ -324,7 +324,7 @@ public class RequestIdentifierTester implements Tester {
 					System.out.println(String.format("\tSession: %s", entry.getKey()));
 					System.out.println(String.format("\t\tRecorded request IDs: %s", entry.getValue().stream().toList()));
 					System.out.println(String.format("\t\t  Sorted request IDs: %s", entry.getValue().stream().sorted().toList()));
-					System.out.println(String.format("\t\tExpected request IDs: %s", Arrays.toString(LongStream.iterate(AbstractRequestIdentifierFilter.INITIAL_REQUEST_IDENTIFIER, Math::incrementExact).limit(this.requests).toArray())));
+					System.out.println(String.format("\t\tExpected request IDs: %s", Arrays.toString(LongStream.iterate(AbstractRequestIdentifierFilter.INITIAL_REQUEST_ID, Math::incrementExact).limit(this.requests).toArray())));
 				}
 				if (uris.size() > 1) {
 					System.out.println("\tLast request ID:");

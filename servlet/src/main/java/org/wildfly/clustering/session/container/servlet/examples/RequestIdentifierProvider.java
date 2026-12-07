@@ -14,8 +14,6 @@ import jakarta.servlet.http.HttpServletRequest;
 public interface RequestIdentifierProvider {
 	/** The name of the header/attribute storing the request index */
 	String REQUEST_ID_KEY = "x-request-id";
-	/** The identifier for requests with no or newly associated sessions. */
-	Integer INITIAL_REQUEST_ID = 0;
 
 	/**
 	 * Returns the unique request identifier for the current request.
