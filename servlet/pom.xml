@@ -20,10 +20,8 @@
 	<properties>
 		<project.module.name>org.wildfly.clustering.examples.servlet</project.module.name>
 		<arquillian.xml>arquillian-${test.container}.xml</arquillian.xml>
-		<test.container.version>latest</test.container.version>
 		<test.filter.class>org.wildfly.clustering.session.container.servlet.examples.AtomicIntegerRequestIdentifierFilter</test.filter.class>
 		<test.enable-workarounds>false</test.enable-workarounds>
-		<test.set-on-mutate>false</test.set-on-mutate>
 		<test.args/>
 	</properties>
 
@@ -320,6 +318,9 @@
 					<name>test.container</name>
 				</property>
 			</activation>
+			<properties>
+				<test.container.version>latest</test.container.version>
+			</properties>
 			<build>
 				<resources>
 					<resource>
@@ -366,7 +367,7 @@
 				</property>
 			</activation>
 			<properties>
-				<test.container.image>icr.io/appcafe/open-liberty:full-java25-openj9-ubi-minimal</test.container.image>
+				<test.container.image>icr.io/appcafe/open-liberty:${test.container.version}</test.container.image>
 				<test.args>-Dtest.trust-all-certs=true</test.args>
 			</properties>
 			<dependencies>
@@ -414,7 +415,7 @@
 				</property>
 			</activation>
 			<properties>
-				<test.container.image>payara/micro:latest</test.container.image>
+				<test.container.image>payara/micro:${test.container.version}</test.container.image>
 				<test.container.payara.persistence-scope>session</test.container.payara.persistence-scope>
 			</properties>
 			<dependencies>
@@ -440,7 +441,7 @@
 				</property>
 			</activation>
 			<properties>
-				<test.container.image>tomcat:latest</test.container.image>
+				<test.container.image>tomcat:${test.container.version}</test.container.image>
 			</properties>
 			<dependencies>
 				<dependency>
@@ -459,9 +460,9 @@
 				</property>
 			</activation>
 			<properties>
-				<test.container.image>quay.io/wildfly/wildfly:latest</test.container.image>
-				<test.granularity>SESSION</test.granularity>
-				<test.marshaller>JBOSS</test.marshaller>
+				<test.container.image>quay.io/wildfly/wildfly:${test.container.version}</test.container.image>
+				<test.container.wildfly.granularity>SESSION</test.container.wildfly.granularity>
+				<test.container.wildfly.marshaller>JBOSS</test.container.wildfly.marshaller>
 			</properties>
 			<dependencies>
 				<dependency>
