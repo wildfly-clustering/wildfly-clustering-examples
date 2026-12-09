@@ -74,6 +74,7 @@ public class RequestIdentifierITCase extends AbstractArquillianITCase<Class<? ex
 	static final String SERVERS = "test.servers";
 	static final String CLIENTS = "test.clients";
 	static final String REQUESTS = "test.requests";
+	static final String REQUEST_DURATION = "test.request-duration";
 	static final String THREADS = "test.threads";
 	static final String INTERVAL = "test.interval";
 	static final String FAILOVER_RATIO = "test.failover-ratio";
@@ -84,6 +85,7 @@ public class RequestIdentifierITCase extends AbstractArquillianITCase<Class<? ex
 		private final int clients = Integer.getInteger(CLIENTS, 1);
 		private final int requests = Integer.getInteger(REQUESTS, 100);
 		private final int threads = Integer.getInteger(THREADS, 1);
+		private final Duration requestDuration = Optional.ofNullable(System.getProperty(REQUEST_DURATION)).map(Duration::parse).orElse(Duration.ZERO);
 		private final Duration interval = Optional.ofNullable(System.getProperty(INTERVAL)).map(Duration::parse).orElse(Duration.ZERO);
 		private final double failoverRatio = Optional.ofNullable(System.getProperty(FAILOVER_RATIO)).map(Double::valueOf).orElse(0d);
 		private final boolean verbose = Boolean.getBoolean(VERBOSE);
@@ -101,6 +103,11 @@ public class RequestIdentifierITCase extends AbstractArquillianITCase<Class<? ex
 		@Override
 		public int getRequests() {
 			return this.requests;
+		}
+
+		@Override
+		public Duration getRequestDuration() {
+			return this.requestDuration;
 		}
 
 		@Override
@@ -135,6 +142,7 @@ public class RequestIdentifierITCase extends AbstractArquillianITCase<Class<? ex
 		assertThat(CONFIGURATION.getServers()).as(SERVERS).isGreaterThan(0);
 		assertThat(CONFIGURATION.getClients()).as(CLIENTS).isGreaterThan(0);
 		assertThat(CONFIGURATION.getRequests()).as(REQUESTS).isGreaterThan(0);
+		assertThat(CONFIGURATION.getRequestDuration()).as(REQUEST_DURATION).isGreaterThanOrEqualTo(Duration.ZERO);
 		assertThat(CONFIGURATION.getThreads()).as(THREADS).isGreaterThan(0);
 		assertThat(CONFIGURATION.getInterval()).as(INTERVAL).isGreaterThanOrEqualTo(Duration.ZERO);
 		assertThat(CONFIGURATION.getFailoverRatio()).isBetween(0d, 1d);
