@@ -41,6 +41,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
@@ -53,6 +54,7 @@ import org.wildfly.clustering.function.IntUnaryOperator;
 import org.wildfly.clustering.function.Predicate;
 import org.wildfly.clustering.function.Runner;
 import org.wildfly.clustering.function.Supplier;
+import org.wildfly.clustering.junit.RelativeURIBuilder;
 import org.wildfly.clustering.junit.Tester;
 
 /**
@@ -85,6 +87,12 @@ public class RequestIdentifierTester implements Tester {
 		int getRequests();
 
 		/**
+		 * Returns the duration of time before a request should return a response.
+		 * @return the duration of time before a request should return a response.
+		 */
+		Duration getRequestDuration();
+
+		/**
 		 * Returns the number of concurrent request threads per client.
 		 * @return the number of concurrent request threads per client.
 		 */
@@ -112,6 +120,7 @@ public class RequestIdentifierTester implements Tester {
 	private final IntUnaryOperator router;
 	private final Runnable delay;
 	private final int requests;
+	private final UnaryOperator<RelativeURIBuilder> configurator;
 	private final Deque<Runnable> closeTasks = new LinkedList<>();
 	private final List<Map.Entry<HttpClient, Executor>> clients;
 	private final Executor executor;
@@ -146,6 +155,16 @@ public class RequestIdentifierTester implements Tester {
 		double failoverRatio = configuration.getFailoverRatio();
 		this.router = index -> ((random.nextDouble() + failoverRatio) >= 1d) ? random.nextInt(configuration.getServers()) : index;
 		this.verbose = configuration.isVerbose();
+		Duration requestDuration = configuration.getRequestDuration();
+		this.configurator = new UnaryOperator<>() {
+			@Override
+			public RelativeURIBuilder apply(RelativeURIBuilder builder) {
+				if (!requestDuration.isZero()) {
+					builder.addParameter(SessionServlet.DURATION, requestDuration.toString());
+				}
+				return builder.addPath(SessionServlet.PATH);
+			}
+		};
 	}
 
 	interface ClientRecord {
@@ -163,11 +182,9 @@ public class RequestIdentifierTester implements Tester {
 
 	@Override
 	public void accept(List<Deployment> deployments) {
-
 		List<URI> uris = new ArrayList<>(deployments.size());
 		for (Deployment deployment : deployments) {
-			URI baseURI = Objects.requireNonNull(deployment.locate(SessionServlet.class));
-			uris.add(baseURI.resolve(SessionServlet.NAME));
+			uris.add(this.configurator.apply(RelativeURIBuilder.relative(Objects.requireNonNull(deployment.locate(SessionServlet.class)))).build());
 		}
 		List<ClientRecord> clientRecords = new ArrayList<>(this.clients.size());
 		for (int clientIndex = 0; clientIndex < this.clients.size(); ++clientIndex) {

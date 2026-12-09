@@ -108,7 +108,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 	@SuppressWarnings("unchecked")
 	T readRequestId(HttpSession session) {
 		T value = (T) session.getAttribute(REQUEST_ID_KEY);
-		this.logger.log(System.Logger.Level.INFO, "HttpSession.getAttribute({0}) = {1}", REQUEST_ID_KEY, value);
+		this.logger.log(System.Logger.Level.TRACE, "HttpSession.getAttribute({0}) = {1}", REQUEST_ID_KEY, value);
 		return Objects.requireNonNull(value, REQUEST_ID_KEY);
 	}
 
@@ -118,7 +118,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 	 * @param requestId the current request identifier
 	 */
 	void writeRequestId(HttpSession session, T requestId) {
-		this.logger.log(System.Logger.Level.INFO, "HttpSession.setAttribute({0}, {1})", REQUEST_ID_KEY, requestId);
+		this.logger.log(System.Logger.Level.TRACE, "HttpSession.setAttribute({0}, {1})", REQUEST_ID_KEY, requestId);
 		session.setAttribute(REQUEST_ID_KEY, requestId);
 	}
 
