@@ -43,6 +43,14 @@ The following system properties may be used to customise the test configuration:
 | `test.interval` | &ge; PT0S | PT0S | Specifies the interval between request invocations per client thread, specified as a duration in IS0-8601 format. e.g. `test.interval=PT0.1s` indicates an 100 millisecond interval. When `test.threads=1`, requests per client are sent at a fixed interval. When `test.threads` &gt; 1, requests per client are sent at a fixed rate.
 | `test.failover-ratio` | 0.0 - 1.0 | 0.0 | This defines the likelihood (specified as a ratio between 0 and 1) that a request for a given session will be routed to a different cluster member than the previous request. Has no effect if `test.servers=1`, e.g. `test.failover-ratio=0.01` means that approximately 1 out of every 100 requests will be routed to (and subsequently stick to) a random server. `test.failover-ratio=0.0` means that no request will be routed to a random server, implying perfect stickiness. `test.failover-ratio=1.0` means that every request will be routed to a random server, implying no stickiness.
 
+### Container-specific properties
+| Container | Property | Possible values | Default | Description |
+| --- | --- | --- | --- | --- |
+| openliberty | test.container.openliberty.write-contents | ALL_SESSION_ATTRIBUTES<br/>GET_AND_SET_ATTRIBUTES<br/>ONLY_SET_ATTRIBUTES | ONLY_SET_ATTRIBUTES | Configures the writeContents attribute of [httpSession configuration](https://openliberty.io/docs/latest/reference/config/httpSessionCache.html).
+| payara | test.container.payara.persistence-scope | session<br/>modified-session<br/>modified-attribute | session | Configures the persistenceScope within the [store-properties of the session-manager](https://docs.azul.com/payara-community/technical-documentation/payara-server-documentation/application-deployment/elements-of-deployment-descriptors.html#store-properties)
+| wildfly | test.container.wildfly.granularity | SESSION<br/>ATTRIBUTE | SESSION | Configures the [granularity attribute of a session-management resource](https://docs.wildfly.org/42/High_Availability_Guide.html#session_granularity)
+| wildfly | test.container.wildfly.marshaller | JBOSS<br/>PROTOSTREAM | JBOSS | Configures the [marshaller attribute of a session-management resource](https://docs.wildfly.org/42/High_Availability_Guide.html#session_attribute_marshalling)
+
 ### Filter implementations
 
 * <a name="no-mutex"/>`no-mutex`
@@ -64,7 +72,7 @@ The following system properties may be used to customise the test configuration:
  * This implementation should be portable to any distributed container.
 * <a name="atomic"/>`atomic`
  * Request identifiers are stored in the HttpSession using a mutable AtomicInteger.
- * While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.set-on-mutate=true` when `test.servers` &gt; 1.
+ * While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.container.compliance=true` or `test.enable-workarounds=true` when `test.servers` &gt; 1.
 
 ### Examples
 
