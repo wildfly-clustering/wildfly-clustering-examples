@@ -1145,10 +1145,10 @@ public class RequestIdentifierFilter extends HttpFilter {
 }
 ```
 
-Using the companion project, you can enable the use of this workaround for Payara Micro via the `-Dtest.enable-workarounds` flag:
+Using the companion project, you can enable the use of this workaround for Payara Micro via the `-Dtest.workarounds` flag:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.enable-workarounds -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.workarounds -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```

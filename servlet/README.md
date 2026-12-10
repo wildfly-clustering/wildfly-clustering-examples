@@ -33,9 +33,9 @@ The following system properties may be used to customise the test configuration:
 | `test.container` | openliberty<br/>payara<br/>tomcat<br/>wildfly | *Required* | Specifies the name of the distributed servlet container implementation. Please feel free to propose additional container options or to suggest configuration improvements for existing containers via pull request.
 | `test.container.version` | &nbsp; | latest | Specifies a specific version of the `test.container`.
 | `test.container.compliance` | false<br/>true | false | When true, the default configuration of the container will be modified, if necessary, to enforce stricter servlet specification compliance, e.g. to support mutable session attributes.
-| `test.spring` | hazelcast<br/>infinispan/embedded<br/>infinispan/remote<br/>redis | &nbsp; | When specified, the web application will be instrumented to use Spring Session with the specified session repository implementation, overriding the configured container's default session management. N.B. Most spring session repositories require `test.enable-workarounds=true` to workaround missing session creation events.
+| `test.spring` | hazelcast<br/>infinispan/embedded<br/>infinispan/remote<br/>redis | &nbsp; | When specified, the web application will be instrumented to use Spring Session with the specified session repository implementation, overriding the configured container's default session management. N.B. Most spring session repositories require `test.workarounds=true` to workaround missing session creation events.
 | `test.filter` | [no-mutex](#no-mutex)<br/>[session-mutex](#session-mutex)<br/>[session-id-mutex](#session-id-mutex)<br/>[lazy-session-attribute-mutex](#lazy-session-attribute-mutex)<br/>[session-attribute-mutex](#session-attribute-mutex)<br/>[atomic](#atomic) | atomic | Specifies the filter implementation to use in the deployed test application. See descriptions below for details.
-| `test.enable-workarounds` | false<br/>true | false | Enables the use of workarounds in filter implementation itself that cannot be otherwise remedied via `test.container.compliance=true`.
+| `test.workarounds` | false<br/>true | false | Enables the use of workarounds in filter implementation itself that cannot be otherwise remedied via `test.container.compliance=true`.
 | `test.servers` | 1 - 8 | 1 | Specifies the number of servers, i.e. cluster size, to which the example application will be deployed.
 | `test.clients` | &gt; 0 | 1 | Specifies the number of clients, i.e. distinct sessions.
 | `test.requests` | &gt; 0 | 100 | Specifies the number of requests initiated per client.
@@ -47,10 +47,10 @@ The following system properties may be used to customise the test configuration:
 ### Container-specific properties
 | Container | Property | Possible values | Default | Description |
 | --- | --- | --- | --- | --- |
-| openliberty | test.container.openliberty.write-contents | ALL_SESSION_ATTRIBUTES<br/>GET_AND_SET_ATTRIBUTES<br/>ONLY_SET_ATTRIBUTES | ONLY_SET_ATTRIBUTES | Configures the writeContents attribute of [httpSession configuration](https://openliberty.io/docs/latest/reference/config/httpSessionCache.html).
-| payara | test.container.payara.persistence-scope | session<br/>modified-session<br/>modified-attribute | session | Configures the persistenceScope within the [store-properties of the session-manager](https://docs.azul.com/payara-community/technical-documentation/payara-server-documentation/application-deployment/elements-of-deployment-descriptors.html#store-properties)
-| wildfly | test.container.wildfly.granularity | SESSION<br/>ATTRIBUTE | SESSION | Configures the [granularity attribute of a session-management resource](https://docs.wildfly.org/42/High_Availability_Guide.html#session_granularity)
-| wildfly | test.container.wildfly.marshaller | JBOSS<br/>PROTOSTREAM | JBOSS | Configures the [marshaller attribute of a session-management resource](https://docs.wildfly.org/42/High_Availability_Guide.html#session_attribute_marshalling)
+| openliberty | `test.container.openliberty.write-contents` | `ALL_SESSION_ATTRIBUTES`<br/>`GET_AND_SET_ATTRIBUTES`<br/>`ONLY_SET_ATTRIBUTES` | `ONLY_SET_ATTRIBUTES` | Configures the writeContents attribute of [httpSession configuration](https://openliberty.io/docs/latest/reference/config/httpSessionCache.html).
+| payara | `test.container.payara.persistence-scope` | `session`<br/>`modified-session`<br/>`modified-attribute` | `session` | Configures the persistenceScope within the [store-properties of the session-manager](https://docs.azul.com/payara-community/technical-documentation/payara-server-documentation/application-deployment/elements-of-deployment-descriptors.html#store-properties)
+| wildfly | `test.container.wildfly.granularity` | `SESSION`<br/>`ATTRIBUTE` | SESSION | Configures the [granularity attribute of a session-management resource](https://docs.wildfly.org/42/High_Availability_Guide.html#session_granularity)
+| wildfly | `test.container.wildfly.marshaller` | `JBOSS`<br/>`PROTOSTREAM` | JBOSS | Configures the [marshaller attribute of a session-management resource](https://docs.wildfly.org/42/High_Availability_Guide.html#session_attribute_marshalling)
 
 ### Filter implementations
 
@@ -73,7 +73,7 @@ The following system properties may be used to customise the test configuration:
  * This implementation should be portable to any distributed container.
 * <a name="atomic"/>`atomic`
  * Request identifiers are stored in the HttpSession using a mutable AtomicInteger.
- * While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.container.compliance=true` or `test.enable-workarounds=true` when `test.servers` &gt; 1.
+ * While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.container.compliance=true` or `test.workarounds=true` when `test.servers` &gt; 1.
 
 ### Examples
 
@@ -92,5 +92,5 @@ mvn verify -Dtest.container=wildfly -Dtest.filter=atomic -Dtest.servers=3 -Dtest
 The following command will deploy the example application using the `session-attribute-mutex` filter implementation with Spring-specific workarounds enabled, instrumented with Spring Session with a Redis session repository, to 2 Tomcat servers, and validate the application state of 10 clients after 5000 requests via 2 threads each, using a failover-ratio of 10%:
 
 ```shell
-mvn verify -Dtest.container=tomcat -Dtest.spring=redis -Dtest.enable-workarounds=true -Dtest.servers=2 -Dtest.filter=session-attribute-mutex -Dtest.clients=10 -Dtest.requests=1000 -Dtest.threads=2 -Dtest.failover-ratio=0.1
+mvn verify -Dtest.container=tomcat -Dtest.spring=redis -Dtest.workarounds=true -Dtest.filter=session-attribute-mutex  -Dtest.servers=2 -Dtest.clients=10 -Dtest.requests=1000 -Dtest.threads=2 -Dtest.failover-ratio=0.1
 ```

@@ -15,7 +15,7 @@ According to the specification, the requirements for an application developer wr
 From the perspective of a distributed web container, the requirements are more elaborate:
 
 * All requests that are part of a session must be handled by one JVM at a time.
-* The container must ensure that manipulation of internal data structures representing the session attributes is performed in a thread safe manner.
+* The container must ensure that manipulation of internal distributed data structures representing the session attributes is performed in a thread safe manner.
 * The container must accept session attribute objects that implement the Serializable interface.
 * Migration of sessions will be handled by container-specific facilities.
 
@@ -98,7 +98,7 @@ Stale reads (out of 20):
 ****************************************************************
 ```
 
-Payara:
+Payara Micro:
 
 ```bash
 $ mvn verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
@@ -177,7 +177,7 @@ So far, so good.
 
 Let's now validate the same filter against each container, but deployed to a cluster of 3 servers:
 
-OpenLiberty:
+OpenLiberty (using Hazelcast):
 
 ```bash
 $ mvn verify -pl servlet -Dtest.container=openliberty -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
@@ -212,10 +212,10 @@ Lost writes (out of 20): server-3
 ****************************************************************
 ```
 
-Payara Micro (with workarounds enabled):
+Payara Micro (using Hazelcast and with workarounds enabled):
 
 ```bash
-$ mvn verify -pl servlet -Dtest.container=payara -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ mvn verify -pl servlet -Dtest.container=payara -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -247,7 +247,7 @@ Lost writes (out of 20): server-3
 ****************************************************************
 ```
 
-Tomcat:
+Tomcat (using BackupManager/Tribes):
 
 ```bash
 $ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
@@ -419,6 +419,7 @@ I would certainly classify this as "additional concurrency issues beyond those e
 > You can experiment with this using the companion project by changing persistence scopes in Payara via the `test.container.payara.persistence-scope` system property.
 
 For OpenLiberty, we can modify its default configuration to remove this immutability assumption by setting the `writeContents` attribute within the `httpSession` configuration within `server.xml` to `GET_AND_SET_ATTRIBUTE`.
+The companion project can be configured to apply this automatically via the `test.container.compliance=true` system property.
 
 Unfortunately, none of the Tomcat's clustered manager expose any such configuration, applications must either modify their application to perform an extra call to `HttpSession.setAttribute(...)` following mutable session modification, or implement a custom valve/filter that does this for every request.
 
@@ -432,7 +433,7 @@ We can modify the filter above to accommodate Tomcat's immutability session attr
 public class RequestIdentifierFilter extends HttpFilter {
 	public static final String REQUEST_ID_KEY = "x-request-id";
 	public static final Integer INITIAL_REQUEST_ID = 0;
-	private static final boolean ENABLE_WORKAROUUNDS = Boolean.getBoolean("test.enable-workarounds");
+	private static final boolean WORKAROUNDS = Boolean.getBoolean("test.workarounds");
 
 	@WebListener
 	public static class RequestIdentifierListener implements HttpSessionListener {
@@ -456,7 +457,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	private Integer getRequestId(HttpSession session) {
 		AtomicInteger requestId = (AtomicInteger) session.getAttribute(REQUEST_ID_KEY);
 		Integer currentRequestId = requestId.incrementAndGet();
-		if (ENABLE_WORKAROUUNDS) {
+		if (WORKAROUNDS) {
 			session.setAttribute(REQUEST_ID_KEY, requestId);
 		}
 		return currentRequestId;
@@ -494,7 +495,7 @@ Stale reads (out of 20):
 Tomcat (using code workaround):
 
 ```shell
-$ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -516,11 +517,12 @@ Stale reads (out of 20):
 ****************************************************************
 ```
 
-## Next
+## Session Affinity and Failover
 
-So far, we have validated our thread-safe servlet filter against a cluster of servers using an access pattern that emulates ideal conditions.
-That is, we have directed all requests that update a given session to the same server instance.
-In the next section we will explore session affinity and observe how different containers behave when system conditions are less than ideal.
+So far, we have validated our thread-safe servlet filter against a cluster of servers using an access pattern that emulates ideal conditions: directing all requests for a given session to the same server instance.
+We did perform requests to other servers, but these were read-only, and were not performed until after all other requests performing session updates had already completed.
+
+In the next section we will dive deeper into session affinity and observe how different containers behave when conditions are less than ideal.
 
 *Paul Ferraro*<br>*Software Developer, IBM*<br/>*Clustering lead for WildFly and JBoss Enterprise Application Platform*
 

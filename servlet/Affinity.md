@@ -97,7 +97,7 @@ Lost writes (out of 100): server-4
 Payara:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
 ```
 
 ```
@@ -283,7 +283,7 @@ While proposing a fix to Spring Session that was causing duplicate invocations o
 :tada: Apparently, session affinity is a relic of the past!
 "Modern" applications with sessions can use load balancing without the need for session affinity!
 
-Great! Let's simulate a round-robin reverse proxy using our companion project by setting the failover-ratio to 100%.
+Great! Let's simulate a reverse proxy using random balancing without session affinity using our companion project by setting the failover-ratio to 100%.
 
 Before testing with any concurrency, let's verify that each container can at least handle a single client making sequential requests to a cluster of 4 servers using a failover-ratio of 100%.
 Even though each subsequent requests is handled by a different server, no server will actually access the same session at the same time.
@@ -316,7 +316,7 @@ Lost writes (out of 100): server-4
 Payara Micro:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
 ```
 
 ```
@@ -340,7 +340,7 @@ Lost writes (out of 100): server-4
 Tomcat:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
+$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
 ```
 
 ```
@@ -389,8 +389,8 @@ Lost writes (out of 100): server-4
 
 Right out of the gate, we are off to a rocky start...
 
-Remember that the number of stale reads is computed by counting the number of duplicate request identifiers recorded per response.
-The number of lost writes per server are computed by subtracting the number of stale reads from the difference between the last request identifier per server and the expected value, and thus represent an update whose lost was not due to a stale read.
+Remember that the number of stale reads is computed by counting the number of duplicate request identifiers recorded per response, implying that one or more requests read an outdated value and thus generated the same request identifier as a previous request.
+The number of lost writes per server are computed by subtracting the number of stale reads from the difference between the last request identifier per server and the expected value, and thus represents an update whose loss was not due to a stale read.
 
 Both Payara and WildFly were able to process all sequential requests successfully without any stale reads nor failures of any kind.
 
@@ -401,7 +401,8 @@ Logically, this should never occur, since this attribute was created during the 
 OpenLiberty exhibits an alarming number of stale reads and lost writes, especially given that all requests were made sequentially.
 This implies that sessions are replicated after the respond is flushed, but that subsequent requests, especially those received by another server, are permitted to read outdated session attributes.
 
-Remember that this run used sequential requests, whereas "modern" web applications usually involve some level of request concurrency per-user.
+Remember that this run used *sequential* requests, whereas "modern" web applications usually involve some level of request concurrency per-user.
+Even a static web page (not using the ECMAScript fetch API) likely contains multiple references to user-specific assets, e.g. scripts, stylesheets, images, frames, etc, requiring a series of concurrent requests for the same session.
 
 We can observe how these containers would handle a "modern" web application without relying on session affinity by re-running our test harness using a failover-ratio of 100%, but with an increasing number of threads per run.
 When test.threads=4, we should have a request for the same session arriving on each server, concurrently.
@@ -411,7 +412,7 @@ For the purposes of brevity and comparison, I have converted the significant fig
 
 ```mermaid
 xychart
-	title "Round-Robin: Stale Reads"
+	title "Random routing: Stale Reads"
 	x-axis "Concurrency (number of threads)" [1, 2, 3, 4, 5, 6, 7, 8]
 	y-axis "Stale reads (out of 1000)" 0 --> 1000
 	line "OpenLiberty" [769, 783, 779, 815, 825, 851, 884, 855]
@@ -422,7 +423,7 @@ xychart
 
 ```mermaid
 xychart
-	title "Round-Robin: Lost writes"
+	title "Random routing: Lost writes"
 	x-axis "Concurrency (number of threads)" [1, 2, 3, 4, 5, 6, 7, 8]
 	y-axis "Average lost writes per server (out of 1000)" 0 --> 20
 	line "OpenLiberty" [1, 1, 2, 1, 3, 2, 3, 1]
@@ -433,7 +434,7 @@ xychart
 
 ```mermaid
 xychart
-	title "Round-Robin: Request failures"
+	title "Random routing: Request failures"
 	x-axis "Concurrency (number of threads)" [1, 2, 3, 4, 5, 6, 7, 8]
 	y-axis "Request failures (out of 1000)" 0 --> 20
 	line "OpenLiberty" [0, 0, 0, 0, 0, 0, 0, 0]
@@ -444,7 +445,7 @@ xychart
 
 ```mermaid
 xychart
-	title "Round-Robin: Total execution time"
+	title "Random routing: Total execution time"
 	x-axis "Concurrency (number of threads)" [1, 2, 3, 4, 5, 6, 7, 8]
 	y-axis "Total execution time for 1000 requests (seconds)" 0.0 --> 5.0
 	line "OpenLiberty" [4.504844021, 2.388783785, 1.8412225, 1.812423793, 2.075753635, 2.081765502, 1.97315379, 1.866892505]
@@ -464,9 +465,7 @@ Of the four containers tested, WildFly is the only application server able to ma
 In a later section, I'll explain how we achieve this, and at what cost.
 
 But lest we forget, as our friend mentioned above, Spring Session was created to solve this very problem!
-If we instrument our application to use Spring Session, we can still deploy applications to any container without the encumbrance of session affinity.
-
-Right?
+If we instrument our application to use Spring Session, we can still deploy applications to any container without the encumbrance of session affinity; or so goes the claim...
 
 Using our companion project, we can use the same test scenario from above, but with the application configured to use Spring Session in place of the native container session management, using one of several distributed repository implementations.
 For this run, let's deploy to Tomcat:
@@ -474,30 +473,30 @@ For this run, let's deploy to Tomcat:
 Spring Session w/Hazelcast:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=hazelcast -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=hazelcast -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 Spring Session w/Infinispan (embedded):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/embedded -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/embedded -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 Spring Session w/Infinispan (remote):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/remote -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/remote -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 Spring Session w/Redis:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=redis -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=redis -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 ```mermaid
 xychart
-	title "Round-robin using Spring Session: Stale reads"
+	title "Random routing: Spring Session: Stale reads"
 	x-axis "Concurrency (number of threads)" [1, 2, 3, 4, 5, 6, 7, 8]
 	y-axis "Stale reads (out of 1000)" 0 --> 1000
 	line "Hazelcast" [0, 464, 601, 686, 703, 690, 716, 715]
@@ -508,7 +507,7 @@ xychart
 
 ```mermaid
 xychart
-	title "Round-robin using Spring Session: Lost writes"
+	title "Random routing: Spring Session: Lost writes"
 	x-axis "Concurrency (number of threads)" [1, 2, 3, 4, 5, 6, 7, 8]
 	y-axis "Average lost writes per server (out of 1000)" 0 --> 10
 	line "Hazelcast" [0, 0, 0, 0, 0, 0, 0, 0]
@@ -519,7 +518,7 @@ xychart
 
 ```mermaid
 xychart
-	title "Round-robin using Spring Session: Total execution time"
+	title "Random routing: Spring Session: Total execution time"
 	x-axis "Concurrency (number of threads)" [1, 2, 3, 4, 5, 6, 7, 8]
 	y-axis "Total execution time for 1000 requests (seconds)" 0.0 --> 5.0
 	line "Hazelcast" [2.377838465, 1.550241808, 1.109701006, 1.032275403, 0.949166146, 0.872780781, 0.896032835, 0.914684227]
@@ -530,9 +529,10 @@ xychart
 
 That is not quite what we were promised.
 
-On a positive note, even with 8 concurrent requests to the cluster, no session repository caused any request failures, and the number of lost writes is relatively low.
+On a positive note, even with 8 concurrent requests to the cluster, unlike Tomcat's native distributed manager, no session repository caused any request failures, and the number of lost writes is relatively low.
 This is likely a side-effect of triggering replication eariler in the request chain, i.e. within a servlet filter, relative to when the response is flushed.
 However, all sesson repository implementations suffer from the same issue as OpenLiberty, Payara, and Tomcat: multiple concurrent requests cannot safely read/write from/to the session from different cluster members.
+Each of these containers permits concurrent access to the same logical session from multiple JVMs, in violation of the explicit requirement from servlet specification.
 
 In a future section, we will explore Spring Session in more detail, and what application developers should know before committing to the Spring ecosystem.
 
