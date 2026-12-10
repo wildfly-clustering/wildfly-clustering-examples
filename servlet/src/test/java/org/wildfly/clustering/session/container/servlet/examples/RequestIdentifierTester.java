@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Queue;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -42,6 +43,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
@@ -54,6 +56,7 @@ import org.wildfly.clustering.function.IntUnaryOperator;
 import org.wildfly.clustering.function.Predicate;
 import org.wildfly.clustering.function.Runner;
 import org.wildfly.clustering.function.Supplier;
+import org.wildfly.clustering.function.ToIntFunction;
 import org.wildfly.clustering.junit.RelativeURIBuilder;
 import org.wildfly.clustering.junit.Tester;
 
@@ -178,6 +181,7 @@ public class RequestIdentifierTester implements Tester {
 		Duration getDuration();
 		int getLostSessions();
 		long getDirtyReads();
+		Map<Integer, Integer> getResponses();
 	}
 
 	@Override
@@ -282,6 +286,7 @@ public class RequestIdentifierTester implements Tester {
 			int lostSessions = requestIdsPerSession.size() - 1;
 			// Duplicate identifiers indicate a dirty read
 			long dirtyReads = requestIdsPerSession.values().stream().mapToLong(queue -> queue.size() - queue.stream().distinct().count()).sum();
+			Map<Integer, Integer> responses = clientRecord.getResponseStatusCodes().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, Function.of(Map.Entry::getValue, AtomicInteger::get)));
 			statistics.add(new ClientStatistics() {
 				@Override
 				public Duration getDuration() {
@@ -296,6 +301,11 @@ public class RequestIdentifierTester implements Tester {
 				@Override
 				public long getDirtyReads() {
 					return dirtyReads;
+				}
+
+				@Override
+				public Map<Integer, Integer> getResponses() {
+					return responses;
 				}
 			});
 		}
@@ -330,6 +340,7 @@ public class RequestIdentifierTester implements Tester {
 			}
 		}
 
+		Predicate<Integer> unexpectedStatusCode = Predicate.equalTo(HttpServletResponse.SC_OK).negate();
 		System.out.println("****************************************************************");
 		if (this.verbose) {
 			for (int clientIndex = 0; clientIndex < this.clients.size(); ++clientIndex) {
@@ -350,9 +361,8 @@ public class RequestIdentifierTester implements Tester {
 					}
 				}
 				System.out.println(String.format("\tClient failures: %s", clientRecord.getClientFailures().get()));
-				Predicate<Integer> unexpectedStatusCode = Predicate.equalTo(HttpServletResponse.SC_OK).negate();
 				if (clientRecord.getResponseStatusCodes().keySet().stream().anyMatch(unexpectedStatusCode)) {
-					System.out.println("\tUnexpected response status codes:");
+					System.out.println("\tResponses with unexpected status codes:");
 					for (Map.Entry<Integer, AtomicInteger> entry : clientRecord.getResponseStatusCodes().entrySet()) {
 						if (unexpectedStatusCode.test(entry.getKey())) {
 							System.out.println(String.format("\t\t%d: %d", entry.getKey(), entry.getValue().get()));
@@ -371,6 +381,22 @@ public class RequestIdentifierTester implements Tester {
 			System.out.println(String.format("\tMaximum: %s", statistics.get(this.clients.size() - 1).getDuration()));
 		} else {
 			System.out.println(String.format("\t%s", statistics.get(0).getDuration()));
+		}
+		Set<Integer> codes = statistics.stream().map(ClientStatistics::getResponses).map(Map::keySet).flatMap(Set::stream).filter(unexpectedStatusCode).collect(Collectors.toSet());
+		if (!codes.isEmpty()) {
+			for (Integer code : codes) {
+				System.out.println(String.format("Responses with unexpected %d status code:", code));
+				ToIntFunction<ClientStatistics> responses = stats -> Optional.ofNullable(stats.getResponses().get(code)).orElse(0);
+				if (this.clients.size() > 1) {
+					statistics.sort(Comparator.comparingInt(responses));
+					System.out.println(String.format("\t   Mean: %d", (statistics.stream().mapToInt(responses).sum() / this.clients.size())));
+					System.out.println(String.format("\t Median: %d", responses.applyAsInt(statistics.get(this.clients.size() / 2))));
+					System.out.println(String.format("\tMinimum: %d", responses.applyAsInt(statistics.get(0))));
+					System.out.println(String.format("\tMaximum: %d", responses.applyAsInt(statistics.get(this.clients.size() - 1))));
+				} else {
+					System.out.println(String.format("\t%s", responses.applyAsInt(statistics.get(0))));
+				}
+			}
 		}
 		System.out.println("Lost sessions:");
 		if (this.clients.size() > 1) {
