@@ -32,7 +32,7 @@ import jakarta.servlet.http.HttpSessionListener;
 public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter implements RequestIdentifierProvider, HttpSessionListener {
 	/** The identifier for requests with no or newly associated sessions. */
 	static final Integer INITIAL_REQUEST_ID = 0;
-	static final String ENABLE_WORKAROUNDS = "enable-workarounds";
+	static final String WORKAROUNDS = "use-workarounds";
 	static final String SPRING = "spring";
 
 	@Serial
@@ -47,7 +47,7 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 	}
 
 	static boolean areWorkaroundsEnabled(ServletContext context) {
-		return context.getAttribute(ENABLE_WORKAROUNDS) == Boolean.TRUE;
+		return context.getAttribute(WORKAROUNDS) == Boolean.TRUE;
 	}
 
 	static boolean isSpring(ServletContext context) {
@@ -57,13 +57,13 @@ public abstract class AbstractRequestIdentifierFilter<T> extends HttpFilter impl
 	@Override
 	public void init(FilterConfig config) {
 		ServletContext context = config.getServletContext();
-		Optional.ofNullable(config.getInitParameter(ENABLE_WORKAROUNDS)).filter(Boolean::parseBoolean).ifPresent(ignore -> config.getServletContext().setAttribute(ENABLE_WORKAROUNDS, Boolean.TRUE));
-		if (context.getAttribute(ENABLE_WORKAROUNDS) == Boolean.TRUE) {
-			this.logger.log(System.Logger.Level.WARNING, "Enabling container implementation-specific workarounds.");
+		Optional.ofNullable(config.getInitParameter(WORKAROUNDS)).filter(Boolean::parseBoolean).ifPresent(ignore -> config.getServletContext().setAttribute(WORKAROUNDS, Boolean.TRUE));
+		if (context.getAttribute(WORKAROUNDS) == Boolean.TRUE) {
+			this.logger.log(System.Logger.Level.WARNING, "Enabling implementation-specific workarounds.");
 		}
 		try {
 			config.getServletContext().getClassLoader().loadClass("org.springframework.session.Session");
-			this.logger.log(System.Logger.Level.WARNING, "Spring Session detected.");
+			this.logger.log(System.Logger.Level.INFO, "Spring Session detected.");
 			context.setAttribute(SPRING, Boolean.TRUE);
 		} catch (Throwable e) {
 			// Ignore

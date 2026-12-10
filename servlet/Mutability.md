@@ -215,7 +215,7 @@ Lost writes (out of 20): server-3
 Payara Micro (with workarounds enabled):
 
 ```bash
-$ mvn verify -pl servlet -Dtest.container=payara -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ mvn verify -pl servlet -Dtest.container=payara -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -432,7 +432,7 @@ We can modify the filter above to accommodate Tomcat's immutability session attr
 public class RequestIdentifierFilter extends HttpFilter {
 	public static final String REQUEST_ID_KEY = "x-request-id";
 	public static final Integer INITIAL_REQUEST_ID = 0;
-	private static final boolean ENABLE_WORKAROUUNDS = Boolean.getBoolean("test.enable-workarounds");
+	private static final boolean ENABLE_WORKAROUUNDS = Boolean.getBoolean("test.workarounds");
 
 	@WebListener
 	public static class RequestIdentifierListener implements HttpSessionListener {
@@ -494,7 +494,7 @@ Stale reads (out of 20):
 Tomcat (using code workaround):
 
 ```shell
-$ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```

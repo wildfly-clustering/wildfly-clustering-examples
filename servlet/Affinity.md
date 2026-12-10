@@ -97,7 +97,7 @@ Lost writes (out of 100): server-4
 Payara:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
 ```
 
 ```
@@ -316,7 +316,7 @@ Lost writes (out of 100): server-4
 Payara Micro:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
 ```
 
 ```
@@ -340,7 +340,7 @@ Lost writes (out of 100): server-4
 Tomcat:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.enable-workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
+$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0
 ```
 
 ```
@@ -474,25 +474,25 @@ For this run, let's deploy to Tomcat:
 Spring Session w/Hazelcast:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=hazelcast -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=hazelcast -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 Spring Session w/Infinispan (embedded):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/embedded -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/embedded -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 Spring Session w/Infinispan (remote):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/remote -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=infinispan/remote -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 Spring Session w/Redis:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.spring=redis -Dtest.container=tomcat -Dtest.enable-workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.spring=redis -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.clients=1 -Dtest.requests=100 -Dtest.threads=1 -Dtest.failover-ratio=1.0 -Dtest.verbose=true
 ```
 
 ```mermaid
