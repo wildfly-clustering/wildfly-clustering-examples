@@ -8,7 +8,7 @@ this quickstart will be based on the WildFly server profile `standalone-load-bal
 and mod_cluster to provide a feature-rich load balancer solution.
 
 For the latest documentation on mod_cluster, see the
-[WildFly High Availability Guide](https://docs.wildfly.org/33/High_Availability_Guide.html#load-balancing)
+[WildFly High Availability Guide](https://docs.wildfly.org/42/High_Availability_Guide.html#load-balancing)
 
 ## Introduction
 
@@ -81,7 +81,7 @@ With respect to previous discussion, we note the following:
 * the http-listener element `management` is where the load balancer listens for incoming MCMP traffic from workers; this listener (http, not https) is currently configured not to use TLS
 
 Not all attributes of the element `<mod-cluster/>` defined in the schema are shown here in this default configuration.
-For a full list of configurable elements and attributes, see the [modcluster filter model reference](https://docs.wildfly.org/33/wildscribe/subsystem/undertow/configuration/filter/mod-cluster/index.html)
+For a full list of configurable elements and attributes, see the [modcluster filter model reference](https://docs.wildfly.org/42/feature-pack/doc/reference/subsystem/undertow/configuration/filter/mod-cluster/index.html)
 
 #### Configuration of mod_cluster on the workers
 
@@ -106,7 +106,7 @@ traffic from the load balancer. In this case, the binary `ajp` protocol is used.
 > However, mod_cluster supports a variety of backend protocols, including ajp, http, http2 and https, among others.
 
 Not all attributes of the modcluster subsystem defined in the schema are shown here. For a full list of configurable
-elements and attributes, see the [modcluster subsystem model reference](https://docs.wildfly.org/33/wildscribe/subsystem/modcluster/index.html)
+elements and attributes, see the [modcluster subsystem model reference](https://docs.wildfly.org/42/feature-pack/doc/reference/subsystem/modcluster/index.html)
 
 Now that we have a basic understanding of how mod_cluster works and how it is configured, we return to the task of securing
 mod_cluster with TLS.
@@ -506,7 +506,7 @@ that the client should connect to the load balancer using TLS. Additionally, the
 required whenever we use EJB with the HTTP transport; in other words, EJB/HTTP. THis context path allows Undertow
 to correctly interpret the invocation as an EJB invocation (as opposed to an invocation on a servlet). For more
 information on using the `<jboss-ejb-client/>` element to configure EJB client applications, see the
-[WildFly Client Configuration Guide, Section 3.2](https://docs.wildfly.org/33/Client_Guide.html#jboss-ejb-client)
+[WildFly Client Configuration Guide, Section 3.2](https://docs.wildfly.org/42/Client_Guide.html#jboss-ejb-client)
 
 The element `<http-client/>` of wildfly-config.xml similarly allows configuration of the EJB/HTTP transport used by the
 client to connect to Undertow. In our example, we have:
@@ -579,7 +579,7 @@ trustsore and associated SSLContext the client will use when establishing the TL
 the client to the load balancer. You will observe that the SSLContext permits specifying the TLS versions that the
 client will offer to the server, ordered by preference. For more information on using the `<authentication-client/>`
 element to configure EJB client applications, see the
-[WildFly Client Configuration Guide, Section 3.1](https://docs.wildfly.org/33/Client_Guide.html#authentication-client)
+[WildFly Client Configuration Guide, Section 3.1](https://docs.wildfly.org/42/Client_Guide.html#authentication-client)
 
 #### Runing the application client
 
