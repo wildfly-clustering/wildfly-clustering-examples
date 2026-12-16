@@ -54,26 +54,26 @@ The following system properties may be used to customise the test configuration:
 
 ### Filter implementations
 
-* <a name="no-mutex"/>`no-mutex`
- * Request identifiers are stored in the HttpSession using an immutable Integer, with no regard for concurrency/atomicity.
- * Expect dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.
-* <a name="session-mutex"/>`session-mutex`
- * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the HttpSession to ensure thread-safety.
- * This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.
- * It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.
-* <a name="session-id-mutex"/>`session-id-mutex`
- * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the session identifier to ensure thread-safety.
- * This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.
- * It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.
-* <a name="lazy-session-attribute-mutex"/>`lazy-session-attribute-mutex`
- * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate lazily created session attribute to ensure thread-safety.
- * Because mutex creation itself is not thread-safe, so expect a low probability of dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.
-* <a name="session-attribute-mutex"/>`session-attribute-mutex`
- * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate session attribute to ensure thread-safety.
- * This implementation should be portable to any distributed container.
-* <a name="atomic"/>`atomic`
- * Request identifiers are stored in the HttpSession using a mutable AtomicInteger.
- * While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.container.compliance=true` or `test.workarounds=true` when `test.servers` &gt; 1.
+* <a name="no-mutex"></a>`no-mutex`
+  * Request identifiers are stored in the HttpSession using an immutable Integer, with no regard for concurrency/atomicity.
+  * Expect dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.
+* <a name="session-mutex"></a>`session-mutex`
+  * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the HttpSession to ensure thread-safety.
+  * This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.
+  * It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.
+* <a name="session-id-mutex"></a>`session-id-mutex`
+  * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of the session identifier to ensure thread-safety.
+  * This implementation relies on assumptions not guaranteed by the Jakarta Servlet specification.
+  * It may behave correctly, or the same as `no-mutex`, depending on the container implementations, and is therefore not portable.
+* <a name="lazy-session-attribute-mutex"></a>`lazy-session-attribute-mutex`
+  * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate lazily created session attribute to ensure thread-safety.
+  * Because mutex creation itself is not thread-safe, so expect a low probability of dirty reads when `test.threads` &gt; 1 and lost writes when `test.servers` &gt; 1.
+* <a name="session-attribute-mutex"></a>`session-attribute-mutex`
+  * Request identifiers are stored in the HttpSession using an immutable Integer, using the object monitor of a separate session attribute to ensure thread-safety.
+  * This implementation should be portable to any distributed container.
+* <a name="atomic"></a>`atomic`
+  * Request identifiers are stored in the HttpSession using a mutable AtomicInteger.
+  * While this implementation is thread-safe, and complies with the application requirements specified by the Jakarta Servlet specification, it fails in some distributed containers unless `test.container.compliance=true` or `test.workarounds=true` when `test.servers` &gt; 1.
 
 ### Examples
 
