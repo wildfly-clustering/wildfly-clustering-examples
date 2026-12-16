@@ -6,6 +6,8 @@ on:
     paths:
       - 'servlet/**'
       - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
       - '.github/workflows/servlet.yml'
   workflow_dispatch:
 env:
