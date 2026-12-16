@@ -336,27 +336,35 @@ session.setAttribute("foo", foo);
 
 Without this, OpenLiberty and Tomcat do not detect that the mutable session attribute was modified and thus requires replication/persistence, which is why, in the test runs above, server-2 and server-3 still hold to the value of the original `HttpSession.setAttribute(...)`.
 
-Unfortunately, because the distributed session manager of the former Jakarta Servlet reference implementation makes this assumption, there seems to be a widely held belief that this expectation is normal.
+Unfortunately, because the distributed session manager of the former Jakarta Servlet reference implementation makes this assumption, many developers assume that such behaviour is universal.
 As demonstrated above, that assumption is false.
 
 Similarly, there seems to be a widely held belief that invoking `HttpSession.setAttribute(...)` following modification of a mutable session attribute is necessary for portability, rather than just an heavy handed optimisation; and that doing this within a container that does not otherwise require it is "harmless".
 
-As the author of WildFly's distributed session managers, i.e. one of the application servers that does not require this workaround, I have always taken issue with this point of view.
+As the author of WildFly's distributed session managers, i.e. one of the application servers that does not require this workaround, I have always found this problematic.
 
 At first glance, the code above appears to imply that the HttpSession uses *traditional* call-by-value semantics.
 Of course, in Java, all method invocations use call-by-value, but rather than using a copy of a pointer, I mean that a subsequent retrieval of the same attribute will return a different object reference.
 
 Consider a hypothetical distributable session manager that actually uses traditional call-by-value semantics, where session attributes are stored with a `Map<String, byte[]>`.
-Meaning, `setAttribute(String)` stores the attribute name into the map using the serialised object, and `getAttribute(String)` returns the deserialised object for a given name.
+Meaning, `setAttribute(String, Object)` stores the attribute name into the map using the serialised object, and `getAttribute(String)` returns the deserialised object for a given name.
+
+```java
+Foo foo1 = (Foo) session.getAttribute("foo");
+Foo foo2 = (Foo) session.getAttribute("foo");
+assert foo1 != foo2;
+```
+
+In such a world, attributes retrieved from the session, as well as subsequent mutations, are local only to the current thread, and will only visible to future requests (or other threads) after calling `HttpSession.setAttribute(String, Object)`.
 
 What are the implications of this?
 
-Recall that &sect;7.7.2 of the Jakarta Servlet specification describes requirements of the container with the following purpose:
+Recall that [&sect;7.7.2 of the Jakarta Servlet specification](https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1.html#distributed-environments) describes requirements of the container with the following purpose:
 
 > ... the Application Developer is ensured that there are no additional concurrency issues beyond those encountered in a non-distributed container.
 
 In a non-distributed container, multiple threads can safely read and mutate thread-safe session attributes.
-However, in our hypothetical session manager using traditional call-by-value semantics, each thread will read a separate copy of the session attribute value, and multiple threads will otherwise overwrite each others' updates!
+However, in our hypothetical session manager using traditional call-by-value semantics, each thread will read an independently deserialised copy of the session attribute value, and multiple threads will otherwise overwrite each others' updates!
 
 Therefore, a distributed session manager implemented with traditional call-by-value semantics *cannot* comply with the specification since the same code would have different threading semantics depending on whether or not the application is distributable.
 
@@ -372,7 +380,7 @@ foo.incrementAndGet();
 session.setAttribute("foo", foo);
 ```
 
-If the first call to `setAttribute(...)` was sufficient to indicate that the attribute was updated, then the seconds would serve no purpose.
+If the first call to `setAttribute(...)` was sufficient to indicate that the attribute was updated, then the second call would serve no purpose.
 Thus the following code is logically equivalent to the code above:
 
 ```java
@@ -384,7 +392,7 @@ foo.incrementAndGet();
 
 Blech.
 
-Lastly, and most significantly, requiring `HttpSession.setAttribute(...)` for a mutated attribute can alter the order in which multiple threads would have otherwise modified an attribute, unless we introduce additional concurrency controls.
+Lastly, and most significantly, requiring a call to `HttpSession.setAttribute(...)` following mutation of a session attribute can alter the order in which multiple threads would have otherwise modified an attribute, unless we introduce additional concurrency controls.
 Consider the following sequence of two threads read/writing to the same attribute of a non-distributable session within the same JVM:
 
 ```mermaid
@@ -415,15 +423,15 @@ While the implications of this are subtle, correcting this behaviour would invol
 I would certainly classify this as "additional concurrency issues beyond those encountered in a non-distributed container", and thus a violation of the servlet specification.
 
 > [!NOTE]
-> When using Payara, keep in mind that, while its default session `persistenceScope`, i.e. `session`, handles mutable session attribute without resorting to workarounds, other `persistenceScope` values, e.g. `modified-session`, `modified-attribute`, do.
+> When using Payara, keep in mind that, while its default session `persistenceScope`, i.e. `session`, handles mutable session attribute without resorting to workarounds, other `persistenceScope` values, e.g. `modified-session`, `modified-attribute`, do not.
 > You can experiment with this using the companion project by changing persistence scopes in Payara via the `test.container.payara.persistence-scope` system property.
 
-For OpenLiberty, we can modify its default configuration to remove this immutability assumption by setting the `writeContents` attribute within the `httpSession` configuration within `server.xml` to `GET_AND_SET_ATTRIBUTE`.
+For OpenLiberty, we can modify its default configuration to remove this immutability assumption by setting the `writeContents` attribute within the `httpSession` configuration within `server.xml` to `GET_AND_SET_ATTRIBUTES`.
 The companion project can be configured to apply this automatically via the `test.container.compliance=true` system property.
 
-Unfortunately, none of the Tomcat's clustered manager expose any such configuration, applications must either modify their application to perform an extra call to `HttpSession.setAttribute(...)` following mutable session modification, or implement a custom valve/filter that does this for every request.
+Unfortunately, none of Tomcat's clustered session manager implementations expose any such configuration, applications must either modify their application to perform an extra call to `HttpSession.setAttribute(...)` following mutable session modification, or implement a custom valve/filter that does this for every request.
 
-In contrast, WildFly treats all session attributes as mutable, unless of a known immutable JDK type (e.g. boxed numbers, unmodifiable collections, etc.) or was otherwise specified to be immutable, e.g. via deployment descriptor or annotation.
+In contrast, WildFly treats all session attributes as mutable, unless the attribute value is of a known immutable JDK type (e.g. boxed numbers, unmodifiable collections, etc.) or was otherwise specified to be immutable, e.g. via deployment descriptor or annotation.
 Consequently, WildFly retains consistent semantics between distributable and non-distributable web applications, regardless of the granularity with which sessions are replicated/persisted.
 
 We can modify the filter above to accommodate Tomcat's immutability session attribute assumption:

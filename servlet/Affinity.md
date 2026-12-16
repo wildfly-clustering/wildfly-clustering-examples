@@ -16,26 +16,28 @@ Ironically, for the vast majority of distributed web applications, a load balanc
 Consider the initial request made by a client.
 When that request arrives at the gateway, the load balancer is free to choose a server to which to forward the request, ideally to the server with the lowest estimated load.
 After selecting the target server, it forwards the request, and delivers the response back to the client.
-If the handling of that request establishes a session, and the targer server performs any type of session caching (and it most likely does), we should prefer that the load balancer forward future requests for that session to the same target server.
+If the handling of that request establishes a session, and the target server performs any type of session caching (and it most likely does), we should prefer that the load balancer forward future requests for that session to the same target server.
 In other words, the session has an *affinity* for that target server.
 
 While there are several mechanisms by which a load balancer may track session affinity, most rely on HTTP cookies.
-If a request arrives with a cookie specifying a session affinity, server target selection will try to honor this (if possible), bypassing its normal load balancing logic.
+If a request arrives with a cookie specifying affinity for a particular server, a load balancer will honor this preference (when possible), bypassing its normal load balancing logic.
 
 In the [previous section](Mutability.md), we evaluated a servlet filter that tracks unique request identifiers via a mutable session attribute.
 We used our [companion project](Concurrency.md#companion_project) to validate that the implementation is thread-safe.
 When testing with multiple servers, our test would load balance initial requests for a client, but would send subsequent requests to the same server.
 This was meant to simulate perfect session affinity.
 
-This system works generally well.
+This system generally works well.
 However, session affinity might not be honored if the server for which a given session has affinity:
 
-* accepts the request but returns a 503 response, indicating that it is temporarily unavailable, causing the load balancer to retry using an alternate server target. This might be for any number of reasons, including:
- * it is in the process of shutting down
- * it is overloaded
+* accepts the request but returns a 503 response, indicating that the target server is temporarily unavailable, perhaps because:
+ * the target server is in the process of shutting down
+ * the target server is overloaded
  * a dependent resource is temporarily unavailable
 * is no longer present, due to scaledown/shutdown or failure
 * is present but has failed a health check
+
+In the event that the server to which the associated session has affinity is not available, most load balancers will retry the request using, i.e. failover to, an alternate server target.
 
 Given that several of these conditions are *not* failure conditions, it is reasonable to expect that your distributed container can process a failover request without sacrificing the consistency of the application user state.
 After all, high-availability is one of the primary motivations for using a distributed application.
@@ -54,35 +56,35 @@ This is far from an exception case, as the initiating cause was not a failure, b
 What do you expect will happen?
 
 Let's use our companion project to see how different servlet containers handle this situation.
-The following commands will deploy our test application and filter to a cluster of 4 servers, using 1 client, 100 requests, using 2 threads, but where each request has a 10% chance of being directed to a different server, after which subsequent requests will have affinity for that new server.
+The following commands will deploy our test application and filter to a cluster of 4 servers, using 1 client, 2 threads, 100 requests, but where each request has a 10% chance of being directed to a random server, after which subsequent requests will have affinity for that new server.
 
-OpenLiberty:
+OpenLiberty (using Hazelcast):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=openliberty -Dtest.filter=atomic -Dtest.set-on-mutate=true -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=openliberty -Dtest.container.compliance=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
 ```
 
 ```
 ****************************************************************
 Client #1:
-	Execution time: PT0.501979549S
-	Session: cDuMhcgsEyBSoKMKsEofojO
-		Recorded request IDs: [0, 1, 2, 3, 4, 3, 4, 5, 6, 7, 9, 8, 8, 9, 11, 10, 12, 12, 13, 14, 12, 15, 16, 17, 18, 19, 20, 21, 20, 21, 22, 23, 24, 25, 26, 27, 27, 28, 29, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 42, 43, 44, 45, 46, 47, 47, 48, 48, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]
-		  Sorted request IDs: [0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 8, 9, 9, 10, 11, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 21, 21, 22, 23, 24, 25, 26, 27, 27, 28, 29, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 42, 43, 44, 45, 46, 47, 47, 48, 48, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84]
+	Execution time: PT0.368105268S
+	Session: VbwsNAeJ0fMUJ20kSmI85Sx
+		Recorded request IDs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 11, 14, 13, 15, 16, 15, 16, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 50, 51, 52, 53, 54, 55, 56, 56, 57, 58, 59, 60, 61, 61, 62, 63, 64, 65, 65, 66, 67, 68, 69, 70, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88]
+		  Sorted request IDs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 12, 12, 13, 14, 15, 15, 15, 16, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 50, 51, 52, 53, 54, 55, 56, 56, 57, 58, 59, 60, 61, 61, 62, 63, 64, 65, 65, 66, 67, 68, 69, 70, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88]
 		Expected request IDs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
 	Last request ID:
-		server-1: 84
-		server-2: 84
-		server-3: 84
-		server-4: 84
+		server-1: 88
+		server-2: 88
+		server-3: 88
+		server-4: 88
 	Client failures: 0
 ----------------------------------------------------------------
 Execution time:
-	PT0.501979549S
+	PT0.368105268S
 Lost sessions:
 	0
 Stale reads (out of 100):
-	15
+	11
 Lost writes (out of 100): server-1
 	0
 Lost writes (out of 100): server-2
@@ -94,10 +96,10 @@ Lost writes (out of 100): server-4
 ****************************************************************
 ```
 
-Payara:
+Payara Micro (using Hazelcast):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
 ```
 
 ```
@@ -132,10 +134,10 @@ Lost writes (out of 100): server-4
 ****************************************************************
 ```
 
-Tomcat:
+Tomcat (using BackupManager/Tribes):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.set-on-mutate=true -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
 ```
 
 ```
@@ -170,7 +172,7 @@ Lost writes (out of 100): server-4
 ****************************************************************
 ```
 
-WildFly:
+WildFly (using embedded Infinispan):
 
 ```bash
 $ ./mvnw verify -pl servlet -Dtest.container=wildfly -Dtest.filter=atomic -Dtest.servers=4 -Dtest.requests=100 -Dtest.threads=2 -Dtest.failover-ratio=0.1 -Dtest.verbose=true
@@ -210,7 +212,7 @@ Lost writes (out of 100): server-4
 
 When requests have a 10% chance of being forwarded to a different server, we finally see variations in the capabilities of our distributed containers.
 
-In OpenLiberty, Payara, and Tomcat, approximately 5-10% of requests read a state request identifier, proportional to our failover ratio.
+In OpenLiberty, Payara, and Tomcat, approximately 5-10% of requests read a state request identifier, which is roughly proportional to our failover ratio.
 There are few possible reasons for this...
 
 ### Lack of concurrency controls on failover
@@ -265,7 +267,7 @@ sequenceDiagram
 In the event that a request is concurrent with a failover request, without cluster-wide concurrency controls, each server will permit reads/writes for the same session.
 This can result in a dirty read or lost write.
 
-You may recall from previous sections, [&sect;7.7.2 of the Jakarta Servlet specification] begins with this requirement for distributed containers:
+You may recall from previous sections, [&sect;7.7.2 of the Jakarta Servlet specification](https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1.html#distributed-environments) begins with this requirement for distributed containers:
 
 > Within an application marked as distributable, all requests that are part of a session must be handled by one JVM at a time.
 
@@ -467,7 +469,7 @@ In a later section, I'll explain how we achieve this, and at what cost.
 But lest we forget, as our friend mentioned above, Spring Session was created to solve this very problem!
 If we instrument our application to use Spring Session, we can still deploy applications to any container without the encumbrance of session affinity; or so goes the claim...
 
-Using our companion project, we can use the same test scenario from above, but with the application configured to use Spring Session in place of the native container session management, using one of several distributed repository implementations.
+Using our companion project, we can use the same test scenario from above, but with the application configured to use Spring Session in place of the native container session management, using one of several distributed session repository implementations.
 For this run, let's deploy to Tomcat:
 
 Spring Session w/Hazelcast:

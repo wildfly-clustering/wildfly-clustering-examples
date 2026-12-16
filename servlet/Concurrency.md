@@ -719,7 +719,7 @@ Stale reads (out of 10):
 This new revision makes the same mistake as the original version of the filter.
 The logic that lazily creates the mutex if it does not yet exist relies on put-if-absent semantics, which, unless performed atomically, will be prone to a stale read.
 
-But how can we safely control creation of the `x-request-id-mutex` without yet another mutex, the creation of which will also need to be created safely?
+But how can we safely control creation of the `x-request-id-mutex` without yet another mutex, the creation of which will also need to be performed safely?
 
 Just as we used the `HttpSessionListener.sessionCreated(...)` event to store the initial request ID in the session, we can do the same with its mutex.
 
