@@ -8,7 +8,7 @@ example will be based on the WildFly server profile `standalone-load-balancer.xm
 mod_cluster to provide a feature-rich load balancer solution.
 
 For the latest documentation on mod_cluster, see the
-[WildFly High Availability Guide](https://docs.wildfly.org/33/High_Availability_Guide.html#load-balancing)
+[WildFly High Availability Guide](https://docs.wildfly.org/42/High_Availability_Guide.html#load-balancing)
 
 ## Introduction
 
@@ -70,7 +70,7 @@ With respect to previous discussion, we note the following:
 * the http-listener element `management` is where the load balancer listens for incoming MCMP traffic from workers; this listener uses the http protocol by default
 
 Not all attributes of the element `<mod-cluster/>` defined in the schema are shown here in this default configuration.
-For a full list of configurable elements and attributes, see the [modcluster filter model reference](https://docs.wildfly.org/33/wildscribe/subsystem/undertow/configuration/filter/mod-cluster/index.html)
+For a full list of configurable elements and attributes, see the [modcluster filter model reference](https://docs.wildfly.org/42/feature-pack/doc/reference/subsystem/undertow/configuration/filter/mod-cluster/index.html)
 
 #### Configuration of mod_cluster on the workers
 
@@ -90,7 +90,7 @@ For the purposes of our discussion, we note the following:
   traffic from the load balancer. In this case, the binary `ajp` protocol is used for communication between the load balancer and the workers
 
 Not all attributes of the modcluster subsystem defined in the schema are shown here. For a full list of configurable
-elements and attributes, see the [modcluster subsystem model reference](https://docs.wildfly.org/33/wildscribe/subsystem/modcluster/index.html)
+elements and attributes, see the [modcluster subsystem model reference](https://docs.wildfly.org/42/feature-pack/doc/reference/subsystem/modcluster/index.html)
 
 Now that we have a basic understanding of how mod_cluster works and how it is configured, we explore how dynamic
 discovery works with mod_cluster as the default discovery mode.
