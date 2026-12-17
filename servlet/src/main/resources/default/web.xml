@@ -12,8 +12,8 @@
 		<filter-name>requestIdentification</filter-name>
 		<filter-class>${test.filter.class}</filter-class>
 		<init-param>
-			<param-name>enable-workarounds</param-name>
-			<param-value>${test.enable-workarounds}</param-value>
+			<param-name>use-workarounds</param-name>
+			<param-value>${test.workarounds}</param-value>
 		</init-param>
 	</filter>
 	<filter-mapping>
