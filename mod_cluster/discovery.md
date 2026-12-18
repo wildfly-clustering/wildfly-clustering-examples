@@ -45,7 +45,7 @@ In the next section, we review the configuration options relevant to discovery.
 When using the `standalone-load-balancer.xml` server profile, mod_cluster is implemented as an Undertow filter, named
 mod-cluster, with the following default configuration in the Undertow subsystem:
 ```xml
-<subsystem xmlns="urn:jboss:domain:undertow:14.0" default-virtual-host="default-host" default-servlet-container="default" default-server="default-server" statistics-enabled="${wildfly.undertow.statistics-enabled:${wildfly.statistics-enabled:false}}">
+<subsystem xmlns="urn:jboss:domain:undertow:15.0" default-virtual-host="default-host" default-servlet-container="default" default-server="default-server" statistics-enabled="${wildfly.undertow.statistics-enabled:${wildfly.statistics-enabled:false}}">
 	<byte-buffer-pool name="default"/>
 	<buffer-cache name="default"/>
 	<server name="default-server">
@@ -77,7 +77,7 @@ For a full list of configurable elements and attributes, see the [modcluster fil
 On the workers, the key configuration element is the modcluster subsystem, with the default configuration shown below:
 ```xml
 <subsystem xmlns="urn:jboss:domain:modcluster:6.0">
-	<proxy name="default" advertise-socket="modcluster" listener="ajp">
+	<proxy name="default" advertise-socket="modcluster" listener="default">
 		<dynamic-load-provider>
 			<load-metric type="cpu"/>
 		</dynamic-load-provider>
@@ -86,8 +86,8 @@ On the workers, the key configuration element is the modcluster subsystem, with 
 ```
 For the purposes of our discussion, we note the following:
 * the attribute `advertise-socket` refers to a socket binding on the worker which is used to listen for multicast advertisements
-* the listener attribute `ajp` refers to the Undertow listener on the worker that will be used for receiving application
-  traffic from the load balancer. In this case, the binary `ajp` protocol is used for communication between the load balancer and the workers
+* the attribute `listener` refers to the Undertow listener on the worker that will be used for receiving application
+  traffic from the load balancer. In this case, the listener named `default` is used, which uses the http protocol for communication between the load balancer and the workers
 
 Not all attributes of the modcluster subsystem defined in the schema are shown here. For a full list of configurable
 elements and attributes, see the [modcluster subsystem model reference](https://docs.wildfly.org/42/feature-pack/doc/reference/subsystem/modcluster/index.html)
@@ -142,6 +142,13 @@ route add -net 224.0.0.0 netmask 240.0.0.0 dev lo
 ifconfig lo multicast
 ```
 
+> [!TIP]
+> On macOS, where the loopback interface is called `lo0`, replace the existing multicast route instead:
+> ```shell
+> sudo route delete -net 224.0.0.0/4
+> sudo route add -net 224.0.0.0/4 -interface lo0
+> ```
+
 ### Starting the load balancer
 
 In a new terminal, start the load-balancer instance using the standalone-load-balancer.xml server profile:
@@ -164,7 +171,7 @@ on the same host, to avoid port conflicts, we need to additionally specify a soc
 After a few seconds, you should see output in the load balancer terminal window indicating that worker1 has been
 successfully registered with the load balancer:
 ```shell
-13:44:20,172 INFO  [io.undertow] (default task-1) UT005053: Registering node worker1, connection: ajp://127.0.0.1:8109/?#
+13:44:20,172 INFO  [io.undertow] (default task-1) UT005053: Registering node worker1, connection: http://localhost:8180/?#
 13:44:20,174 INFO  [io.undertow] (default task-1) UT005045: Registering context /, for node worker1
 13:44:20,175 INFO  [io.undertow] (default task-1) UT005045: Registering context /wildfly-services, for node worker1
 ``````
@@ -179,7 +186,7 @@ the load balancer and worker1.
 After a few seconds, you should see output in the load balancer terminal window indicating that worker2 has been
 successfully registered with the load balancer:
 ```shell
-13:44:20,172 INFO  [io.undertow] (default task-1) UT005053: Registering node worker2 connection: ajp://127.0.0.1:8209/?#
+13:44:20,172 INFO  [io.undertow] (default task-1) UT005053: Registering node worker2, connection: http://localhost:8280/?#
 13:44:20,174 INFO  [io.undertow] (default task-1) UT005045: Registering context /, for node worker2
 13:44:20,175 INFO  [io.undertow] (default task-1) UT005045: Registering context /wildfly-services, for node worker2
 ```
@@ -203,11 +210,10 @@ In the terminal window for worker1, you should see that the deployment was succe
 the terminal window for the load balancer, you should see that several new `context`s have been registered on the load
 balancer for worker1:
 ```shell
-14:07:58,069 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-granular, for node worker1
 14:07:58,408 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-passivating, for node worker1
 14:07:58,410 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench, for node worker1
 ``````
-In mod_cluster terms, a context represents the context path of a deployment. The worker worker1 has registered three
+In mod_cluster terms, a context represents the context path of a deployment. The worker worker1 has registered two
 new contexts on the load balancer, each representing a deployment on worker1. If the deployment were to be removed,
 the context paths would be removed from the load balancer.
 
@@ -220,7 +226,6 @@ In the terminal window for worker2, you should see that the deployment was succe
 the terminal window for the load balancer, you should see that several new `context`s have been registered on the load
 balancer for worker2:
 ```shell
-14:08:25,113 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-granular, for node worker2
 14:08:25,459 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-passivating, for node worker2
 14:08:25,461 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench, for node worker2
 ``````
@@ -236,6 +241,10 @@ Invoking method getNodeName(): result = <node>
 ```
 where node takes the value worker1 or worker2, depending on which worker the invocation landed on. Repeatedly executing
 this command should show the request being directed to the different worker nodes.
+
+> [!NOTE]
+> The response is printed immediately, but the command takes another 15 seconds to exit, as Maven waits for the
+> client's remaining I/O threads to finish. The resulting warnings can be ignored.
 
 ### Conclusion
 
@@ -258,9 +267,9 @@ To configure the load-balancer, we provide a WildFly CLI script `discovery/confi
 commands for setting up static discovery on the load balancer. Review the comments in the CLI script to understand
 the changes made.
 
-Now, start the load-balancer instance using the load-balancer.xml server profile:
+Now, start the load-balancer instance using the standalone-load-balancer.xml server profile:
 ```shell
-$BALANCER_HOME/bin/standalone.sh -c load-balancer.xml -Djboss.node.name=balancer -Djboss.bind.address=localhost
+$BALANCER_HOME/bin/standalone.sh -c standalone-load-balancer.xml -Djboss.node.name=balancer -Djboss.bind.address=localhost
 ```
 
 With the server started, run the configuration script for the loadbalancer instance:
@@ -305,7 +314,7 @@ $WORKER2_HOME/bin/standalone.sh -c standalone-ha.xml -Djboss.node.name=worker2 -
 With the server started, run the configuration script for the worker2 instance, using a controller port which has been
 adjusted for the port offset used to start the server:
 ```shell
-$WORKER1_HOME/bin/jboss-cli.sh --connect --controller=localhost:10190 --file=./discovery/configure-worker.cli
+$WORKER2_HOME/bin/jboss-cli.sh --connect --controller=localhost:10190 --file=./discovery/configure-worker.cli
 ```
 You should see the following output from the execution of the CLI script:
 ```shell
@@ -319,9 +328,9 @@ At this stage, the worker2 is now configured for static discovery and you may sh
 At this point, you may now restart the newly configured load balancer and the two worker nodes to verify that our
 switch to static discovery works as expected.
 
-First, start the load-balancer instance using the load-balancer.xml server profile:
+First, start the load-balancer instance using the standalone-load-balancer.xml server profile:
 ```shell
-$BALANCER_HOME/bin/standalone.sh -c load-balancer.xml -Djboss.node.name=balancer -Djboss.bind.address=localhost
+$BALANCER_HOME/bin/standalone.sh -c standalone-load-balancer.xml -Djboss.node.name=balancer -Djboss.bind.address=localhost
 ```
 You should see the usual server startup messages in the load balancer terminal window. Now start the first worker
 instance worker1 using the standalone-ha.xml
@@ -333,8 +342,7 @@ You should see the usual server startup messages in the worker1 terminal window.
 balancer terminal window, you should see messages indicating that worker1 has now successfully registered itself
 with the load balancer:
 ```shell
-14:39:28,848 INFO  [io.undertow] (default task-1) UT005053: Registering node worker1, connection: ajp://localhost:8109/?#
-14:39:38,893 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-granular, for node worker1
+14:39:28,848 INFO  [io.undertow] (default task-1) UT005053: Registering node worker1, connection: http://localhost:8180/?#
 14:39:38,898 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench, for node worker1
 14:39:38,907 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-passivating, for node worker1
 14:39:39,026 INFO  [io.undertow] (default task-1) UT005045: Registering context /, for node worker1
@@ -345,7 +353,7 @@ they are likewise registered with the load balancer.
 
 Now start the second worker instance worker2 using the standalone-ha.xml server profile:
 ```shell
-$WORKER1_HOME/bin/standalone.sh -c standalone-ha.xml -Djboss.node.name=worker1 -Djboss.bind.address=localhost -Djboss.socket.binding.port-offset=100
+$WORKER2_HOME/bin/standalone.sh -c standalone-ha.xml -Djboss.node.name=worker2 -Djboss.bind.address=localhost -Djboss.socket.binding.port-offset=200
 ```
 You should see the usual server startup messages in the worker2 terminal window. As before, after a few seconds, in the
 load balancer terminal window, you should see messages indicating that worker2 has now successfully registered itself
