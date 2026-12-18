@@ -92,5 +92,5 @@ mvn verify -Dtest.container=wildfly -Dtest.filter=atomic -Dtest.servers=3 -Dtest
 The following command will deploy the example application using the `session-attribute-mutex` filter implementation with Spring-specific workarounds enabled, instrumented with Spring Session with a Redis session repository, to 2 Tomcat servers, and validate the application state of 10 clients after 5000 requests via 2 threads each, using a failover-ratio of 10%:
 
 ```shell
-mvn verify -Dtest.container=tomcat -Dtest.spring=redis -Dtest.workarounds=true -Dtest.filter=session-attribute-mutex  -Dtest.servers=2 -Dtest.clients=10 -Dtest.requests=1000 -Dtest.threads=2 -Dtest.failover-ratio=0.1
+mvn verify -Dtest.container=tomcat -Dtest.spring=redis -Dtest.workarounds=true -Dtest.filter=session-attribute-mutex -Dtest.servers=2 -Dtest.clients=10 -Dtest.requests=1000 -Dtest.threads=2 -Dtest.failover-ratio=0.1
 ```
