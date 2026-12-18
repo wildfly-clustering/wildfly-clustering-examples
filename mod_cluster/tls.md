@@ -56,7 +56,7 @@ Load balancing with mod_cluster supports feature configuration on both the load 
 When using mod_cluster in this configuration, mod_cluster is implemented as an Undertow filter, named mod-cluster, with
 the following default configuration in the Undertow subsystem:
 ```xml
-<subsystem xmlns="urn:jboss:domain:undertow:14.0" default-virtual-host="default-host" default-servlet-container="default" default-server="default-server" statistics-enabled="${wildfly.undertow.statistics-enabled:${wildfly.statistics-enabled:false}}">
+<subsystem xmlns="urn:jboss:domain:undertow:15.0" default-virtual-host="default-host" default-servlet-container="default" default-server="default-server" statistics-enabled="${wildfly.undertow.statistics-enabled:${wildfly.statistics-enabled:false}}">
 	<byte-buffer-pool name="default"/>
 	<buffer-cache name="default"/>
 	<server name="default-server">
@@ -89,7 +89,7 @@ On the workers, the key configuration element for mod_cluster is the modcluster 
 configuration shown below:
 ```xml
 <subsystem xmlns="urn:jboss:domain:modcluster:6.0">
-	<proxy name="default" advertise-socket="modcluster" listener="ajp">
+	<proxy name="default" advertise-socket="modcluster" listener="default">
 		<dynamic-load-provider>
 			<load-metric type="cpu"/>
 		</dynamic-load-provider>
@@ -98,12 +98,11 @@ configuration shown below:
 ```
 For the purposes of our discussion, we note the following:
 * the attribute `advertise-socket` refers to a socket binding on the worker which is used to listen for multicast advertisements
-* the listener attribute `ajp` refers to the Undertow listener on the worker that will be used for receiving application
-traffic from the load balancer. In this case, the binary `ajp` protocol is used.
+* the attribute `listener` refers to the Undertow listener on the worker that will be used for receiving application
+traffic from the load balancer. In this case, the listener named `default` is used, which uses the http protocol.
 
 > [!NOTE]
-> The `ajp` protocol is a binary protocol used between the load balancer and its workers for performance reasons.
-> However, mod_cluster supports a variety of backend protocols, including ajp, http, http2 and https, among others.
+> mod_cluster supports a variety of backend protocols, including ajp, http, http2 and https, among others.
 
 Not all attributes of the modcluster subsystem defined in the schema are shown here. For a full list of configurable
 elements and attributes, see the [modcluster subsystem model reference](https://docs.wildfly.org/42/feature-pack/doc/reference/subsystem/modcluster/index.html)
@@ -151,8 +150,15 @@ route add -net 224.0.0.0 netmask 240.0.0.0 dev lo
 ifconfig lo multicast
 ```
 
-At this stage, the load balancer and its workers are in a working configuration in which unencrypted protocols (http,
-ajp) are used across the communication pathways mentioned earlier.
+> [!TIP]
+> On macOS, where the loopback interface is called `lo0`, replace the existing multicast route instead:
+> ```shell
+> sudo route delete -net 224.0.0.0/4
+> sudo route add -net 224.0.0.0/4 -interface lo0
+> ```
+
+At this stage, the load balancer and its workers are in a working configuration in which unencrypted protocols
+(http) are used across the communication pathways mentioned earlier.
 
 > [!TIP]
 > As an exercise, you could try to verify that the present configuration works as expected by starting the load balancer,
@@ -188,7 +194,7 @@ Given that there are a number of configuration changes required, here we provide
 	 - set up an https-listener using the server SSLContext to receive encrypted application traffic from the load balancer
    - in the modcluster subsystem:
 	 - set the ssl-context attribute of the `<proxy/>` element using the client SSLContext to send encrypted MCMP traffic to the load balancer
-	 - change the attribute listener to use the `https` protocol instead of `ajp` to force the load balancer to send application traffic using https
+	 - change the attribute `listener` to use the `https` listener instead of `default` to force the load balancer to send application traffic using https
 
 We now move into the actual configuration of the load balancer and worker instances.
 
@@ -353,7 +359,7 @@ At this stage, the worker1 is now configured for TLS and you may shut the worker
 
 Now, in a new terminal window, start the worker2 instance using the standalone-ha.xml server profile:
 ```shell
-$WORKER1_HOME/bin/standalone.sh -c standalone-ha.xml -Djboss.node.name=worker2 -Djboss.bind.address=localhost -Djboss.socket.binding.port-offset=200
+$WORKER2_HOME/bin/standalone.sh -c standalone-ha.xml -Djboss.node.name=worker2 -Djboss.bind.address=localhost -Djboss.socket.binding.port-offset=200
 ```
 As with the load balancer instance, we have provided an appropriate name for this WildFly instance as well as specified
 the domain name of `localhost` for the bind address. Additionally, because all three of the server instances are running
@@ -363,7 +369,7 @@ With the server started, in a new terminal window, navigate to the $PROJECT_HOME
 script for the worker2 instance, using a controller port which has been adjusted for the port offset used to start
 the server:
 ```shell
-$WORKER1_HOME/bin/jboss-cli.sh --connect --controller=localhost:10190 --file=./tls/configure-worker.cli
+$WORKER2_HOME/bin/jboss-cli.sh --connect --controller=localhost:10190 --file=./tls/configure-worker.cli
 ```
 You should see the following output from the execution of the CLI script:
 ```shell
@@ -447,11 +453,10 @@ In the terminal window for worker1, you should see that the deployment was succe
 the terminal window for the load balancer, you should see that several new `context`s have been registered on the load
 balancer for worker1:
 ```shell
-14:07:58,069 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-granular, for node worker1
 14:07:58,408 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-passivating, for node worker1
 14:07:58,410 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench, for node worker1
 ``````
-In mod_cluster terms, a context represents the context path of a deployment. The worker worker1 has registered three
+In mod_cluster terms, a context represents the context path of a deployment. The worker worker1 has registered two
 new contexts on the load balancer, each representing a deployment on worker1. If the deployment were to be removed,
 the context paths would be removed from the load balancer.
 
@@ -464,7 +469,6 @@ In the terminal window for worker2, you should see that the deployment was succe
 the terminal window for the load balancer, you should see that several new `context`s have been registered on the load
 balancer for worker2:
 ```shell
-14:08:25,113 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-granular, for node worker2
 14:08:25,459 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench-passivating, for node worker2
 14:08:25,461 INFO  [io.undertow] (default task-1) UT005045: Registering context /clusterbench, for node worker2
 ``````
