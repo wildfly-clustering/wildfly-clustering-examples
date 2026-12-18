@@ -20,7 +20,7 @@ import org.jboss.test.clusterbench.ejb.stateless.RemoteStatelessSB;
 
 /**
  * This example client application demonstrates how to use EJB/HTTP to make invocations on a stateless session bean
- * RemoteStatelessSB, deployed on the two worker instances by the clusterbench deployment clusterbench-ee10.ear.
+ * RemoteStatelessSB, deployed on the two worker instances by the clusterbench deployment clusterbench-ee11.ear.
  *
  * The proxy is created using the EJBClient API and specifies the module, bean implementation and interface of the bean
  * to be invoked upon.
@@ -34,8 +34,8 @@ public class RemoteEJBClient {
 
 	private static final String LOCATOR_PROPERTY = "ejb.locator";
 
-	private static final String APPLICATION_NAME = "clusterbench-ee10";
-	private static final String MODULE_NAME = "clusterbench-ee10-ejb";
+	private static final String APPLICATION_NAME = "clusterbench-ee11";
+	private static final String MODULE_NAME = "clusterbench-ee11-ejb";
 
 	private RemoteEJBClient() {
 		// Hide
