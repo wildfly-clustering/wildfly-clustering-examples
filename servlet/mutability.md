@@ -1,6 +1,6 @@
 # Distributed Web Applications, Redux, Part III
 
-In the previous section, we explored how the [Jakarta Servlet specification](https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1.html) defines a distributable web application:
+In the [previous section](concurrency.md), we explored how the [Jakarta Servlet specification](https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1.html) defines a distributable web application:
 
 > A web application that is written so that it can be deployed in a web container distributed across multiple Java virtual machines running on the same host or different hosts.
 
@@ -19,22 +19,22 @@ From the perspective of a distributed web container, the requirements are more e
 * The container must accept session attribute objects that implement the Serializable interface.
 * Migration of sessions will be handled by container-specific facilities.
 
-Provided that the both the application and container meet these requirements, the specification promises:
+Provided that both the application and container meet these requirements, the specification promises:
 
 > These restrictions mean that the Application Developer is ensured that there are no additional concurrency issues beyond those encountered in a non-distributed container.
 
-In the [previous section](Concurrency.md), we evaluated and tested a servlet filter produced by a free-tier LLM that tracks unique request identifiers within the HttpSession.
-The initial proposed had rather obvious concurrency issues, which we gradually tuned until arriving at a final implementation that was both thread-safe and portable.
+Last time, we evaluated and tested a servlet filter produced by a free-tier LLM that tracks unique request identifiers within the HttpSession.
+The initial proposal had rather obvious concurrency issues, which we gradually tuned, until arriving at a final implementation that was both thread-safe and portable.
 
-We also leveraged a [companion project](Concurrency.md#companion-project) to run local simulations of the various filter implementations on a number of servlet containers.
+We also leveraged a [companion project](README.md) to run local simulations of the various filter implementations on a number of servlet containers.
 
 ## Mutable session attributes
 
-If, instead of using a free-tier LLM, we had prompted a more sophisticated coding agent, it would likely have generated code like the following:
+If, instead of using a free-tier LLM, had we prompted a more sophisticated coding agent, it would have generated code like the following:
 
 ```java
 /**
- * Servlet filter that encapulates tracking of unique request identifier per application user.
+ * Servlet filter that encapsulates tracking of unique request identifier per application user.
  * @author Elias Thorne
  */
 @WebFilter(urlPatterns = { "/*" })
@@ -52,7 +52,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		request.setAttribute(REQUEST_ID_KEY, requestId);
@@ -175,7 +175,7 @@ Stale reads (out of 20):
 
 So far, so good.
 
-Let's now validate the same filter against each container, but deployed to a cluster of 3 servers:
+Let's now validate the same filter against each container, but now deployed to a cluster of 3 servers:
 
 OpenLiberty (using Hazelcast):
 
@@ -247,7 +247,7 @@ Lost writes (out of 20): server-3
 ****************************************************************
 ```
 
-Tomcat (using BackupManager/Tribes):
+Tomcat (using DeltaManager/Tribes):
 
 ```bash
 $ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
@@ -325,8 +325,8 @@ When deploying to these containers, while verifying request identifiers on serve
 ### Issue #1: Immutability assumptions
 
 While the filter implementation above complies with the application requirements established by the servlet specification, the distributed session manager implementations in OpenLiberty and Tomcat impose additional requirements.
-In particular, the default configuration of these containers presume that all session attributes are immutable, an assumption with no basis in the specification.
-According to the documentation for these containers, modifications to mutable a session attribute requires that the application calls `HttpSession.setAttribute(...)` using the same object reference.
+In particular, the default configurations of these containers presume that all session attributes are immutable, an assumption with no basis in the specification.
+According to the documentation for these containers, modifications to a mutable session attribute requires that the application calls `HttpSession.setAttribute(...)` using the same object reference.
 
 ```java
 AtomicInteger foo = (AtomicInteger) session.getAttribute("foo");
@@ -339,7 +339,7 @@ Without this, OpenLiberty and Tomcat do not detect that the mutable session attr
 Unfortunately, because the distributed session manager of the former Jakarta Servlet reference implementation makes this assumption, many developers assume that such behaviour is universal.
 As demonstrated above, that assumption is false.
 
-Similarly, there seems to be a widely held belief that invoking `HttpSession.setAttribute(...)` following modification of a mutable session attribute is necessary for portability, rather than just an heavy handed optimisation; and that doing this within a container that does not otherwise require it is "harmless".
+Similarly, there seems to be a widely held belief that invoking `HttpSession.setAttribute(...)` following modification of a mutable session attribute is necessary for portability, rather than just a heavy-handed optimisation; and that doing this within a container that does not otherwise require it is *harmless*.
 
 As the author of WildFly's distributed session managers, i.e. one of the application servers that does not require this workaround, I have always found this problematic.
 
@@ -355,7 +355,7 @@ Foo foo2 = (Foo) session.getAttribute("foo");
 assert foo1 != foo2;
 ```
 
-In such a world, attributes retrieved from the session, as well as subsequent mutations, are local only to the current thread, and will only visible to future requests (or other threads) after calling `HttpSession.setAttribute(String, Object)`.
+In such an implementation, session attribute modifications performed via object mutation are only visible to the current request thread, and only become visible to subsequent requests (or other requests threads) after calling `HttpSession.setAttribute(String, Object)`.
 
 What are the implications of this?
 
@@ -364,7 +364,7 @@ Recall that [&sect;7.7.2 of the Jakarta Servlet specification](https://jakarta.e
 > ... the Application Developer is ensured that there are no additional concurrency issues beyond those encountered in a non-distributed container.
 
 In a non-distributed container, multiple threads can safely read and mutate thread-safe session attributes.
-However, in our hypothetical session manager using traditional call-by-value semantics, each thread will read an independently deserialised copy of the session attribute value, and multiple threads will otherwise overwrite each others' updates!
+However, in our hypothetical session manager that uses traditional call-by-value semantics, each thread will read an independently deserialised copy of the session attribute value, and multiple threads will otherwise overwrite each other's updates!
 
 Therefore, a distributed session manager implemented with traditional call-by-value semantics *cannot* comply with the specification since the same code would have different threading semantics depending on whether or not the application is distributable.
 
@@ -393,26 +393,26 @@ foo.incrementAndGet();
 Blech.
 
 Lastly, and most significantly, requiring a call to `HttpSession.setAttribute(...)` following mutation of a session attribute can alter the order in which multiple threads would have otherwise modified an attribute, unless we introduce additional concurrency controls.
-Consider the following sequence of two threads read/writing to the same attribute of a non-distributable session within the same JVM:
+Consider the following sequence of two threads that read from and write to the same attribute of a non-distributable session within the same JVM:
 
 ```mermaid
 sequenceDiagram
 	Thread1 ->> HttpSession: AtomicBoolean foo = (AtomicBoolean) session.getAttribute("foo");
-	Thread2 ->> HttpSession: AtomicBoolean foo = new AtomicBooolean(false);
+	Thread2 ->> HttpSession: AtomicBoolean foo = new AtomicBoolean(false);
 	Thread1 ->> Thread1: foo.set(true);
-	Thread2 ->> HttpSession: setAttribute.set("foo", foo);
+	Thread2 ->> HttpSession: session.setAttribute("foo", foo);
 ```
 
 After this sequence of events, subsequent calls to `session.getAttribute("foo")` (from any thread) will return `false`, the value asserted by Thread2.
 
-Now consider the same sequence of operations, but run within a distributed web application deployed to OpenLiberty or Tomcat, where Thread1 needs to invoke `setAttribute(...)` following modification of its mutable session attribute:
+Now consider the same sequence of operations, but run within a distributed web application deployed to OpenLiberty or Tomcat, where Thread1 needs to invoke `session.setAttribute(...)` following modification of its mutable session attribute:
 
 ```mermaid
 sequenceDiagram
 	Thread1 ->> HttpSession: AtomicBoolean foo = (AtomicBoolean) session.getAttribute("foo");
-	Thread2 ->> HttpSession: AtomicBoolean foo = new AtomicBooolean(false);
+	Thread2 ->> HttpSession: AtomicBoolean foo = new AtomicBoolean(false);
 	Thread1 ->> Thread1: foo.set(true);
-	Thread2 ->> HttpSession: setAttribute.set("foo", foo);
+	Thread2 ->> HttpSession: session.setAttribute("foo", foo);
 	Thread1 ->> HttpSession: session.setAttribute("foo", foo);
 ```
 
@@ -423,7 +423,7 @@ While the implications of this are subtle, correcting this behaviour would invol
 I would certainly classify this as "additional concurrency issues beyond those encountered in a non-distributed container", and thus a violation of the servlet specification.
 
 > [!NOTE]
-> When using Payara, keep in mind that, while its default session `persistenceScope`, i.e. `session`, handles mutable session attribute without resorting to workarounds, other `persistenceScope` values, e.g. `modified-session`, `modified-attribute`, do not.
+> When using Payara, keep in mind that, while its default session `persistenceScope`, i.e. `session`, handles mutable session attributes without resorting to workarounds, other `persistenceScope` values, e.g. `modified-session`, `modified-attribute`, do not.
 > You can experiment with this using the companion project by changing persistence scopes in Payara via the `test.container.payara.persistence-scope` system property.
 
 For OpenLiberty, we can modify its default configuration to remove this immutability assumption by setting the `writeContents` attribute within the `httpSession` configuration within `server.xml` to `GET_AND_SET_ATTRIBUTES`.
@@ -434,7 +434,7 @@ Unfortunately, none of Tomcat's clustered session manager implementations expose
 In contrast, WildFly treats all session attributes as mutable, unless the attribute value is of a known immutable JDK type (e.g. boxed numbers, unmodifiable collections, etc.) or was otherwise specified to be immutable, e.g. via deployment descriptor or annotation.
 Consequently, WildFly retains consistent semantics between distributable and non-distributable web applications, regardless of the granularity with which sessions are replicated/persisted.
 
-We can modify the filter above to accommodate Tomcat's immutability session attribute assumption:
+We can modify the filter above to accommodate Tomcat's session attribute immutability assumption:
 
 ```java
 @WebFilter(urlPatterns = { "/*" })
@@ -444,7 +444,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	private static final boolean WORKAROUNDS = Boolean.getBoolean("test.workarounds");
 
 	@WebListener
-	public static class RequestIdentifierListener implements HttpSessionListener {
+	public static class Listener implements HttpSessionListener {
 		@Override
 		public void sessionCreated(HttpSessionEvent event) {
 			HttpSession session = event.getSession();
@@ -453,7 +453,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		request.setAttribute(REQUEST_ID_KEY, requestId);
@@ -478,7 +478,7 @@ With this workaround in place, we can validate behaviour of our filter in a clus
 OpenLiberty (using modified configuration):
 
 ```bash
-$ mvn verify -pl servlet -Dtest.container=openliberty -Dtest.filter=atomic -Dtest.container.compliance=true -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ mvn verify -pl servlet -Dtest.container=openliberty -Dtest.container.compliance=true -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -503,7 +503,7 @@ Stale reads (out of 20):
 Tomcat (using code workaround):
 
 ```shell
-$ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.workarounds=true -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ mvn verify -pl servlet -Dtest.container=tomcat -Dtest.workarounds=true -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -534,4 +534,5 @@ In the next section we will dive deeper into session affinity and observe how di
 
 *Paul Ferraro*<br>*Software Developer, IBM*<br/>*Clustering lead for WildFly and JBoss Enterprise Application Platform*
 
-[&laquo; Part II: Concurrency](Concurrency.md) | [Part IV: Affinity &raquo;](Affinity.md)
+[&laquo; Part II: Request Concurrency](concurrency.md) | [Part IV: Session Affinity &raquo;](affinity.md)
+

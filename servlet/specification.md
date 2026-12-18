@@ -4,15 +4,14 @@ The Jakarta Servlet specification describes the HttpSession as the primary mecha
 
 Version 2.2, released in 1999, was the first version to describe the requirements and responsibilities of a servlet container implementation when a web application is deployed to multiple servlet containers for the purpose of providing scalability and quality of service features, e.g. failover and load balancing.
 
-Fast-forward a quarter of a century later to the latest version (now 6.1), and the general descriptions and requirements have changed very little.
+Fast-forward a quarter of a century later to the latest version (now 6.1), and the general descriptions and requirements for distributed web applications have changed very little, and there are [many areas of ambiguity](https://github.com/jakartaee/servlet/issues?q=is%3Aissue+state%3Aopen+distributed):
 
-In general, there remains a fair amount of ambiguity with respect to consistency guarantees for session state.
-To make matters worse, the test compatibility kit (TCK), used to verify that a given container implementation correctly implements the specification, continues to have no test coverage for distributable web applications.
+Additionally, the test compatibility kit (TCK), used to verify that a given container implementation correctly implements the specification, still has no test coverage for distributable web applications.
 
-As a result, container implementations vary widely in how they behave, and most importantly, in how reliably they can preserve the state of an application user between requests.
-Consequently, applications rely increasingly less on server-side session state, opting instead for proprietary solutions, resulting in a vendor lock-in.
+As a consequence, distributed container implementations can vary dramatically in how they behave, and most importantly, in the availability and consistency of the server-side of an application user between requests.
 
-This article is the first in a series that aims to de-mystify this feature, analysing what the specification says (or does not) about the requirements for both application developers and container implementors; and comparing how different containers behave to see what guarantees they can (or cannot) make.
+This article is the first in an on-going series that will attempt to elucidate this feature, analysing what the specification says (or does not) about the requirements for both web applications and servlet container implementations.
+Using an example application and a configurable test harness, we will compare and contrast different servlet containers to see how competently they preserve user state modifications given different usage patterns and under a variety of conditions.
 
 ## Part I: Interpreting the specification
 
@@ -43,7 +42,7 @@ A couple of paragraphs later, we get this:
 
 From this, we can conclude a few things:
 
-* A distributable web application is one that may run on multiple JVMs, and whose sessions, i.e. per-user application state, remains accessible beyond the lifespan of the JVM in which it originated.
+* A distributable web application is one that may run on multiple JVMs, and whose sessions, i.e. per-user application state, remain accessible beyond the lifespan of the JVM in which they originated.
 * A web application can leverage the distributable feature to improve its scalability, i.e. ability to handle an increasingly larger volume of requests/users.
 * A web application can leverage the distributable feature to improve the availability of its application user state, i.e. allowing user sessions to survive and remain accessible beyond the lifespan of the JVM on which they were created.
 
@@ -94,10 +93,16 @@ flowchart TD
 In general, deployments using shared persistence can more easily scale than those using distributed caching.
 By delegating the responsibility of storage, a cluster using shared persistence promises linear scalability.
 
-Ignoring constraints of the persistence store itself, for a server of cluster size N, the total heap capacity of the cluster, i.e. the total number of active sessions, can be defined as:
+Ignoring constraints of the persistence store itself, for a cluster of size N, the total heap capacity of the cluster ($C_H$), i.e. the maximum number of active sessions, can be defined in terms of the average heap capacity per server ($C_h$):
 
-&sum;C<sub>H</sub> = C<sub>H</sub> * N, where C<sub>H</sub> = heap capacity per server
+```math
+\begin{align}
+C_H = \sum_{n=1}^{N} C_n \\
+C_H = C_h * N
+\end{align}
+```
 
+<br/>
 In practice, the extent to which a shared persistence deployment can scale its heap will be ultimately constrained by the scalability of the shared persistence store itself.
 
 #### Shared persistence: Availability
@@ -156,8 +161,9 @@ flowchart TD
 	LB --> Server-N
 ```
 
-The term "replication" is the process by which updates to session state are applied to other replicas.
-The term "full replication" to refers to the special case where the number of replicas is, by definition, the same as the cluster size.
+"Replication" is the process by which updates to session state are applied to other replicas.
+"Partial replication" refers to the case where state replicates to a fixed number of replicas.
+"Full replication" refers to the special case where the number of replicas is, by definition, the same as the cluster size.
 
 Full replication tends to be less complex than using a fixed number of replicas, since state is always available locally, and replication targets are always known.
 In contrast, when using a fixed number of replicas:
@@ -174,14 +180,19 @@ The mechanics of replica assignment will vary between container implementations.
 #### Distributed caching: Scalability
 
 In general, deployments using distributed caching are less scalable than those using shared persistence.
-For a server of cluster size N, where a given session has R replicas, the total heap capacity of the cluster, i.e. the total number of active sessions, can be defined as:
+For a cluster of size N, where a given session has R replicas, the total heap capacity of the cluster ($C_H$), i.e. the maximum number of active sessions, can be defined in terms of the average heap capacity per server ($C_h$):
 
-&sum;C<sub>H</sub> = C<sub>H</sub> * N / R, where C<sub>H</sub> = heap capacity per server
+```math
+C_H = C_h * \frac{N}{R}
+```
 
 For a deployment using full replication, i.e. where R = N, this becomes:
 
-&sum;C<sub>H</sub> = C<sub>H</sub>
+```math
+C_H = C_h
+```
 
+<br/>
 Therefore, a deployment using full replication *cannot* scale its heap capacity by adding new cluster members, since each cluster member must store every session created by every cluster member.
 To mitigate this, distributed caching systems, especially those using full replication, usually employ some type of local passivation, where excess or idle sessions are migrated from JVM heap to durable storage, often to the local filesystem.
 
@@ -212,4 +223,5 @@ Next time, we will explore what it means to write an application "so that it can
 
 *Paul Ferraro*<br>*Software Developer, IBM*<br/>*Clustering lead for WildFly and JBoss Enterprise Application Platform*
 
-[Part II: Concurrency &raquo;](Concurrency.md)
+[Part II: Request Concurrency &raquo;](concurrency.md)
+

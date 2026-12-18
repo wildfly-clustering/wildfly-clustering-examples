@@ -1,6 +1,6 @@
 # Distributed Web Applications, Redux: Part II
 
-In the previous section, we explored how the [Jakarta Servlet specification](https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1.html) defines a distributable web application:
+In the [previous section](specification.md), we explored how the [Jakarta Servlet specification](https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1.html) defines a distributable web application:
 
 > A web application that is written so that it can be deployed in a web container distributed across multiple Java virtual machines running on the same host or different hosts.
 
@@ -34,7 +34,7 @@ Supply this prompt to a recent version of a free-tier LLM and it will return an 
 
 ```java
 /**
- * Servlet filter that encapulates tracking of unique request identifier per application user.
+ * Servlet filter that encapsulates tracking of unique request identifier per application user.
  * @author Elias Thorne
  */
 @WebFilter(urlPatterns = { "/*" })
@@ -52,7 +52,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		// Make request ID available to servlet
@@ -232,7 +232,7 @@ public class RequestIdentifierFilter extends HttpFilter implements HttpSessionLi
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		// Make request ID available to servlet
@@ -388,7 +388,7 @@ Stale reads (out of 20):
 ****************************************************************
 ```
 
-Payara:
+Payara Micro:
 
 ```bash
 $ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=session-mutex -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
@@ -413,7 +413,7 @@ Stale reads (out of 20):
 ****************************************************************
 ```
 
-The re-prompted LLM, directed use an alternate mutex that is compatible with containers whose managed sessions do not directly implement HttpSession, may produce the following revision:
+The re-prompted LLM, directed to use an alternate mutex that is compatible with containers whose managed sessions do not directly implement HttpSession, might produce the following revision:
 
 ```java
 @WebFilter(urlPatterns = { "/*" })
@@ -421,14 +421,17 @@ public class RequestIdentifierFilter extends HttpFilter {
 	public static final String REQUEST_ID_KEY = "x-request-id";
 	public static final Integer INITIAL_REQUEST_ID = 0;
 
-	@Override
-	public void sessionCreated(HttpSessionEvent event) {
-		HttpSession session = event.getSession();
-		session.setAttribute(REQUEST_ID_KEY, INITIAL_REQUEST_ID);
+	@WebListener
+	public static class Listener implements HttpSessionListener {
+		@Override
+		public void sessionCreated(HttpSessionEvent event) {
+			HttpSession session = event.getSession();
+			session.setAttribute(REQUEST_ID_KEY, INITIAL_REQUEST_ID);
+		}
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		// Make request ID available to servlet
@@ -534,7 +537,7 @@ Stale reads (out of 40):
 ****************************************************************
 ```
 
-Payara:
+Payara Micro:
 
 ```bash
 $ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=session-id-mutex -Dtest.clients=2 -Dtest.requests=40 -Dtest.threads=2 -Dtest.verbose=true
@@ -625,17 +628,16 @@ But have we?
 While this filter implementation works with the 4 servlet containers tested, we cannot say for certain that it will work with every possible container.
 The Jakarta Servlet specification does not guarantee that the value returned by `HttpSession.getId()` will return the same object reference for every concurrent request for the same session.
 
-While this may be true for the latest versions of the application server tested above, is not *universally* true.
+While this may be true for the latest versions of the application servers tested above, it is not *universally* true.
 
-For example, in older releases of WildFly, in a distributed web application, `HttpSession.getId()` would reference the session ID that was parsed from the HTTP header of the current request, and thus would necessarily differ between request threads.
+For example, in older releases of WildFly, for distributed web applications, `HttpSession.getId()` would reference the session ID that was parsed from the HTTP header of the current request, and thus would necessarily differ between request threads.
 Technically, this is still true in current releases of WildFly, but more on that in a subsequent section.
 
 > [!IMPORTANT]
 > While experimenting with various coding agents to see which anti-patterns might emerge, I was surprised to see some suggest to [intern](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html#intern()) the session identifier to resolve any portability issues.
 > While it is technically true that `HttpSession.getId().intern()` will guarantee a portable mutex, this facility is not intended for strings with a relatively short lifespan and will degrade the efficacy of the backing static hashtable.
 
-The re-prompted LLM, instructed to use a mutex that will be guaranteed to work for any servlet container.
-One LLM, in particular, made the following suggestion:
+One particular LLM, when re-prompted to use a mutex that is guaranteed to work for any servlet container, made the following suggestion:
 
 ```java
 @WebFilter(urlPatterns = { "/*" })
@@ -654,7 +656,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		// Make request ID available to servlet
@@ -743,7 +745,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		// Make request ID available to servlet
@@ -792,7 +794,7 @@ Stale reads (out of 10):
 ****************************************************************
 ```
 
-Payara:
+Payara Micro:
 
 ```bash
 $ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=session-attribute-mutex -Dtest.clients=1 -Dtest.requests=10 -Dtest.threads=10 -Dtest.verbose=true
@@ -930,7 +932,7 @@ Lost writes (out of 20): server-3
 Payara Micro (using Hazelcast):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.filter=session-attribute-mutex -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -965,7 +967,7 @@ Lost writes (out of 20): server-3
 Tomcat (using BackupManager and Tribes):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=tomcat -Dtest.filter=session-attribute-mutex -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -1000,7 +1002,7 @@ Lost writes (out of 20): server-3
 WildFly (using embedded Infinispan):
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=wildfly -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=wildfly -Dtest.filter=session-attribute-mutex -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -1061,7 +1063,7 @@ The Jakarta Servlet specification describes the `HttpSessionListener` as a liste
 Did server-2 and server-3 create the HttpSession with ID `e3d8a0e05ed65343cd9553dfa020`?
 Does "created" refer to the creation of the HttpSession object, or the logical session it represents?
 
-As with most Jakarta specifications, many details Are left to javadoc.
+As with most Jakarta specifications, many of the finer details are left to javadoc.
 
 The [javadoc for `HttpSessionListener`](https://jakarta.ee/specifications/platform/11/apidocs/jakarta/servlet/http/HttpSessionListener.html#sessionCreated(jakarta.servlet.http.HttpSessionEvent)) defines each lifecycle event notification:
 <dl>
@@ -1071,12 +1073,12 @@ The [javadoc for `HttpSessionListener`](https://jakarta.ee/specifications/platfo
 <dd>Receives notification that a session is about to be invalidated.</dd>
 </dl>
 
-If the session creation event is meant to be triggered on construction of the HttpSession object, we would expect the corresponding session destruction event to trigger upon object finalisation, i.e. the inverse of construction.
-Since, the sessionDestroyed event is explicitly not a JVM-specific event, but rather refers to the logical session, we can deduce that the intention of the specification is that the sesssionCreated event refers to the creation of the *logical* session, and not on construction of an `HttpSession` object within a given JVM.
+If the `sessionCreated` event is meant to be triggered on construction of the HttpSession object, we would expect the corresponding `sessionDestroyed` event to trigger upon object finalisation, i.e. the inverse of construction.
+Since the `sessionDestroyed` event is not explicitly a JVM-specific event, but rather refers to the logical session, we can deduce that the intention of the specification is that the `sessionCreated` event refers to the creation of the *logical* session, and not on construction of an `HttpSession` object within a given JVM.
 
-Secondly, the specification already specifies events corresponding to HttpSession construction/finalisation within the JVM, i.e. the HttpSessionActivationListener.
+Secondly, the specification already specifies events that more closely correspond to HttpSession construction/finalisation within the JVM, i.e. the HttpSessionActivationListener.
 
-Going back our execution using Payara Micro (and indeed any session manager based on Tomcat's [PersistentManager](https://github.com/apache/tomcat/blob/main/java/org/apache/catalina/session/PersistentManagerBase.java)), server-2 and server-3 did not create the session in question, they merely activated it.
+Going back to our execution using Payara Micro (and indeed any session manager based on Tomcat's [PersistentManager](https://github.com/apache/tomcat/blob/main/java/org/apache/catalina/session/PersistentManagerBase.java)), server-2 and server-3 did not create the session in question, they merely activated it.
 
 With this in mind, we can establish the full state diagram for the events of a session:
 
@@ -1091,7 +1093,7 @@ stateDiagram
 	Expired --> [*]
 ```
 
-Notably, sessionCreation and sessionDestroyed are single action events, while sessionWillPassivate and sessionDidActivate events can occur zero or more times, with a ratio of 1:1.
+Notably, `sessionCreated` and `sessionDestroyed` are single action events, while sessionWillPassivate and sessionDidActivate events can occur zero or more times, with a ratio of 1:1.
 
 Lastly, in our example, server-2 and server-3 obtained their session reference via [`HttpServletRequest.getSession(false)`](https://jakarta.ee/specifications/platform/11/apidocs/jakarta/servlet/http/HttpServletRequest.html#getSession(boolean)).
 The specification describes this boolean parameter as:
@@ -1102,7 +1104,7 @@ This implies that calling `HttpServletRequest.getSession(boolean)` using `false`
 
 Interestingly, session managers based on [Tomcat's ClusterManager](https://github.com/apache/tomcat/blob/main/java/org/apache/catalina/ha/session/ClusterManagerBase.java) do *not* behave this way, i.e. requests for newly replicated sessions do not trigger a session creation event; further evidence that this is aberrant behaviour.
 
-We can workaround this, in a manner compatible with other containers, by making sure that our sessionCreated(...) logic is restricted to new sessions only:
+We can work around this, in a manner compatible with other containers, by making sure that our sessionCreated(...) logic is restricted to new sessions only:
 
 ```java
 @WebFilter(urlPatterns = { "/*" })
@@ -1125,7 +1127,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 	}
 
 	@Override
-	protected void doFilter​(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+	protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
 		HttpSession session = request.getSession(false);
 		Integer requestId = (session != null) ? this.getRequestId(session) : INITIAL_REQUEST_ID;
 		request.setAttribute(REQUEST_ID_KEY, requestId);
@@ -1148,7 +1150,7 @@ public class RequestIdentifierFilter extends HttpFilter {
 Using the companion project, you can enable the use of this workaround for Payara Micro via the `-Dtest.workarounds` flag:
 
 ```bash
-$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.workarounds -Dtest.filter=atomic -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
+$ ./mvnw verify -pl servlet -Dtest.container=payara -Dtest.workarounds -Dtest.filter=session-attribute-mutex -Dtest.servers=3 -Dtest.requests=20 -Dtest.threads=2 -Dtest.verbose=true
 ```
 
 ```
@@ -1192,4 +1194,5 @@ Next time, we will explore a variation of our example servlet filter using an at
 
 *Paul Ferraro*<br>*Software Developer, IBM*<br/>*Clustering lead for WildFly and JBoss Enterprise Application Platform*
 
-[&laquo; Part I: Specification](Specification.md) | [Part III: Mutability &raquo;](Mutability.md)
+[&laquo; Part I: Interpreting the Specification](specification.md) | [Part III: Session Attribute Mutability &raquo;](mutability.md)
+
