@@ -45,7 +45,7 @@ jobs:
           -Dtest.container=${{ matrix.container }}
           -Dtest.container.compliance=${{ matrix.compliance || false }}
           ${{ case(matrix.spring != null, '-Dtest.spring=', '')}}${{ matrix.spring }}
-          -Dtest.enable-workarounds=${{ matrix.workarounds || false }}
+          -Dtest.workarounds=${{ matrix.workarounds || false }}
           -Dtest.filter=atomic
           -Dtest.servers=2
           -Dtest.clients=2

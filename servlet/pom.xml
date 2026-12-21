@@ -21,7 +21,7 @@
 		<project.module.name>org.wildfly.clustering.examples.servlet</project.module.name>
 		<arquillian.xml>arquillian-${test.container}.xml</arquillian.xml>
 		<test.filter.class>org.wildfly.clustering.session.container.servlet.examples.AtomicIntegerRequestIdentifierFilter</test.filter.class>
-		<test.enable-workarounds>false</test.enable-workarounds>
+		<test.workarounds>false</test.workarounds>
 		<test.args/>
 	</properties>
 
