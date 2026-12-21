@@ -4,7 +4,7 @@ The Jakarta Servlet specification describes the HttpSession as the primary mecha
 
 Version 2.2, released in 1999, was the first version to describe the requirements and responsibilities of a servlet container implementation when a web application is deployed to multiple servlet containers for the purpose of providing scalability and quality of service features, e.g. failover and load balancing.
 
-Fast-forward a quarter of a century later to the latest version (now 6.1), and the general descriptions and requirements for distributed web applications have changed very little, and there are [many areas of ambiguity](https://github.com/jakartaee/servlet/issues?q=is%3Aissue+state%3Aopen+distributed):
+Fast-forward a quarter of a century later to the latest version (now 6.1), and the general descriptions and requirements for distributed web applications have changed very little, and there are [many areas of ambiguity](https://github.com/jakartaee/servlet/issues?q=is%3Aissue+state%3Aopen+distributed).
 
 Additionally, the test compatibility kit (TCK), used to verify that a given container implementation correctly implements the specification, still has no test coverage for distributable web applications.
 
