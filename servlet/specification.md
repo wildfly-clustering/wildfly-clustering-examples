@@ -1,4 +1,4 @@
-# Distributed Web Applications, Redux
+# Distributed Web Applications, Redux: Part I
 
 The Jakarta Servlet specification describes the HttpSession as the primary mechanism for managing server-side state on behalf of an application user.
 

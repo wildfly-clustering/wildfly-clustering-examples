@@ -1,4 +1,4 @@
-# Distributed Web Applications, Redux, Part III
+# Distributed Web Applications, Redux: Part III
 
 In the [previous section](concurrency.md), we explored how the [Jakarta Servlet specification](https://jakarta.ee/specifications/servlet/6.1/jakarta-servlet-spec-6.1.html) defines a distributable web application:
 
