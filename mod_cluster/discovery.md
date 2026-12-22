@@ -348,7 +348,7 @@ with the load balancer:
 14:39:39,026 INFO  [io.undertow] (default task-1) UT005045: Registering context /, for node worker1
 14:39:39,029 INFO  [io.undertow] (default task-2) UT005045: Registering context /wildfly-services, for node worker1
 ```
-As we deployed clusterbench-ee10.ear on the server instance worker1, its deployments are again active and we see that
+As we deployed clusterbench-ee11.ear on the server instance worker1, its deployments are again active and we see that
 they are likewise registered with the load balancer.
 
 Now start the second worker instance worker2 using the standalone-ha.xml server profile:

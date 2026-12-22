@@ -33,7 +33,7 @@
 			<dependency>
 				<groupId>org.wildfly.clustering.benchmark</groupId>
 				<artifactId>clusterbench-bom</artifactId>
-				<version>19.0.0.Final</version>
+				<version>19.0.1.Final</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -43,7 +43,7 @@
 	<dependencies>
 		<dependency>
 			<groupId>org.wildfly.clustering.benchmark</groupId>
-			<artifactId>clusterbench-ee10-ear</artifactId>
+			<artifactId>clusterbench-ee11-ear</artifactId>
 			<scope>provided</scope>
 			<type>ear</type>
 		</dependency>
@@ -54,8 +54,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.wildfly.clustering.benchmark</groupId>
-			<artifactId>clusterbench-ee10-ejb</artifactId>
-			<classifier>client</classifier>
+			<artifactId>clusterbench-ee11-ejb</artifactId>
 			<type>ejb-client</type>
 		</dependency>
 		<dependency>
@@ -103,8 +102,8 @@
 						<phase>deploy</phase>
 						<configuration>
 							<groupId>org.wildfly.clustering.benchmark</groupId>
-							<artifactId>clusterbench-ee10-ear</artifactId>
-							<runtimeName>clusterbench-ee10.ear</runtimeName>
+							<artifactId>clusterbench-ee11-ear</artifactId>
+							<runtimeName>clusterbench-ee11.ear</runtimeName>
 						</configuration>
 					</execution>
 				</executions>
