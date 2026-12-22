@@ -127,7 +127,7 @@
 			<dependency>
 				<groupId>org.wildfly.clustering</groupId>
 				<artifactId>wildfly-clustering-bom</artifactId>
-				<version>13.0.0.Beta4</version>
+				<version>13.0.0.CR3</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
