@@ -1,4 +1,4 @@
-# Distributed Web Applications, Redux, Part IV
+# Distributed Web Applications, Redux: Part IV
 
 In a typical distributable web application deployment, clients access an application via a single IP address and port (usually 443, or 80 if you're basic), normally resolved from the domain of the target URL.
 That request will route to a network switch, that will ultimately route to a gateway with the following responsibilities:
